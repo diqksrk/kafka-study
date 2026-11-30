@@ -1,0 +1,152 @@
+# 실습 4. 컨슈머 그룹
+
+터미널 탭을 **셋** 씁니다. 탭마다 같은 명령(`ssh -F … kafka`)으로 내 서버에 들어갑니다. 탭 ① · ② 는 컨슈머를 켜 두는 곳, 탭 ③ 은 명령을 치는 곳입니다. 명령 줄 끝의 `# 탭 ①` 을 보고 그 탭에서 칩니다.
+
+명령은 모두 **내 서버 안**(프롬프트 `[ec2-user@내아이디 ~]$`)에서 칩니다. 아직 서버에 안 들어갔으면 [접속 가이드](../../docs/CONNECT.md) 부터. 단계마다 **할 일 → 명령 → 나와야 할 화면(예시) → 확인** 순서이고, 화면의 오프셋 · ID · 시각은 사람마다 다릅니다.
+
+> **뒤처졌으면** — 내 서버에서 아래 세 줄을 치면 앞 실습을 한 번에 해 두어 실습 4 부터 할 수 있습니다([solutions/catch-up.sh](../../solutions/catch-up.sh) · 이미 한 것은 건너뜀).
+>
+> ```bash
+> curl -fsSLO https://raw.githubusercontent.com/diqksrk/kafka-study/main/solutions/catch-up.sh
+> bash catch-up.sh 4
+> source ~/.bashrc
+> ```
+
+### ① 한 그룹에 컨슈머 둘
+
+탭 ① · ② 에서 같은 그룹 g1 으로 컨슈머를 켜고, 탭 ③ 에서 누가 어느 파티션을 맡았는지 봅니다.
+
+```bash
+kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic orders --group g1 \
+  --formatter-config ~/show.properties --command-property client.id=tab1       # 탭 ①
+
+kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic orders --group g1 \
+  --formatter-config ~/show.properties --command-property client.id=tab2       # 탭 ②
+
+kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group g1                  # 탭 ③
+```
+
+나와야 할 화면 (예시)
+
+```text
+GROUP  TOPIC   PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG  CONSUMER-ID   HOST        CLIENT-ID
+g1     orders  0          12              12              0    tab1-de64…    /127.0.0.1  tab1
+g1     orders  1          5               5               0    tab1-de64…    /127.0.0.1  tab1
+g1     orders  2          2               2               0    tab2-f57c…    /127.0.0.1  tab2
+```
+
+**확인** — 파티션 셋을 tab1 이 둘, tab2 가 하나 맡으면 됩니다. 새 그룹이라 읽은 자리(CURRENT)가 지금 끝(LOG-END)입니다.
+
+**막히면** — Group g1 not found 거나 CURRENT-OFFSET 이 - 면 5초 뒤 다시 (켜지는 중 · 첫 커밋 전).
+
+### ② 보내면 누가 받나
+
+탭 ③ 에서 kang · han · kim 에게 하나씩 보내고, 탭 ① · ② 에 무엇이 오는지 봅니다.
+
+```bash
+printf "kang:a\nhan:b\nkim:c\n" | kafka-console-producer.sh --bootstrap-server localhost:9092 \
+  --topic orders --reader-config ~/key.properties                          # 탭 ③
+```
+
+나와야 할 화면 (예시)
+
+```text
+탭1   Partition:0        Offset:12       kang    a
+탭1   Partition:1        Offset:5        han     b
+탭2   Partition:2        Offset:2        kim     c
+```
+
+**확인** — kang · han 은 탭 ① 에, kim 은 탭 ② 에 오면 됩니다. 레코드는 그 파티션을 맡은 컨슈머에게만 갑니다.
+
+### ③ 하나가 나가면
+
+탭 ② 를 Ctrl+C 로 끄고, 탭 ③ 에서 그룹을 다시 보고 한 번 더 보냅니다.
+
+```bash
+# 탭 ② 에서 Ctrl+C — 그다음 10초쯤 뒤 탭 ③ 에서
+kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group g1
+printf "kang:d\nhan:e\nkim:f\n" | kafka-console-producer.sh --bootstrap-server localhost:9092 \
+  --topic orders --reader-config ~/key.properties
+```
+
+나와야 할 화면 (예시)
+
+```text
+GROUP  TOPIC   PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG  CONSUMER-ID   HOST        CLIENT-ID
+g1     orders  0          13              13              0    tab1-de64…    /127.0.0.1  tab1
+g1     orders  1          6               6               0    tab1-de64…    /127.0.0.1  tab1
+g1     orders  2          3               3               0    tab1-de64…    /127.0.0.1  tab1
+탭1   kang d  ·  han e  ·  kim f            ← 셋 다 탭1 로
+```
+
+**확인** — 파티션 셋을 모두 tab1 이 맡고 d · e · f 가 다 탭 ① 에 오면 됩니다. 그룹이 다시 나눈 것(리밸런스)입니다.
+
+### ④ 다른 그룹은 전부 받는다
+
+탭 ② 에서 다른 그룹 g2 로 처음부터 읽습니다. 탭 ① 의 g1 은 그대로 둡니다.
+
+```bash
+kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic orders --group g2 --from-beginning \
+  --formatter-config ~/show.properties                                      # 탭 ②
+```
+
+나와야 할 화면 (예시)
+
+```text
+Partition:2     Offset:0        kim     cart
+Partition:2     Offset:1        kim     pay
+…
+Partition:0     Offset:13       kang    d
+                              ← 지금까지 보낸 레코드 전부
+```
+
+**확인** — g2 는 처음부터 전부 받습니다. 탭 ① 의 g1 에는 아무 변화가 없습니다 — 그룹마다 읽은 자리가 따로입니다.
+
+### ⑤ 랙 보기
+
+탭 ① · ② 를 모두 끄고 다섯 건을 더 보낸 뒤, g1 이 얼마나 밀렸는지 봅니다.
+
+```bash
+# 탭 ① · ② 모두 Ctrl+C — 그다음 탭 ③ 에서
+seq 1 5 | kafka-console-producer.sh --bootstrap-server localhost:9092 --topic orders
+kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group g1
+```
+
+나와야 할 화면 (예시)
+
+```text
+Consumer group 'g1' has no active members.
+GROUP  TOPIC   PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG  CONSUMER-ID  HOST  CLIENT-ID
+g1     orders  0          14              14              0    -            -     -
+g1     orders  1          7               12              5    -            -     -
+g1     orders  2          4               4               0    -            -     -
+```
+
+**확인** — 다섯 건이 몰린 파티션에 LAG 5 가 보이면 됩니다. 랙 = 끝 오프셋 − 그룹이 읽은 자리 = 아직 안 읽은 양.
+
+### ⑥ 처음으로 되돌려 다시 읽기
+
+g1 의 읽은 자리를 맨 처음으로 되돌리고, 탭 ① 에서 g1 으로 다시 켭니다.
+
+```bash
+kafka-consumer-groups.sh --bootstrap-server localhost:9092 --group g1 --topic orders \
+  --reset-offsets --to-earliest --execute                                   # 탭 ③
+kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic orders --group g1 \
+  --formatter-config ~/show.properties                     # 탭 ① · 다 보이면 Ctrl+C
+```
+
+나와야 할 화면 (예시)
+
+```text
+GROUP  TOPIC   PARTITION  NEW-OFFSET
+g1     orders  0          0
+g1     orders  1          0
+g1     orders  2          0
+탭1   Partition:0        Offset:0        null    …      ← 처음부터 전부 다시
+```
+
+**확인** — NEW-OFFSET 이 0 이 되고 g1 이 처음부터 다시 받으면 됩니다. 되돌리면 같은 레코드를 두 번 처리하게 됩니다.
+
+**막히면** — Assignments can only be reset if the group 'g1' is inactive … 면 아직 켜진 탭이 있는 것 — 다 끄고 다시.
+
+[← 실습 3](../03-key/README.md) · [전체 한 장으로 보기 — HANDS_ON_1.md](../../HANDS_ON_1.md) · [실습 5 →](../05-together/README.md)
