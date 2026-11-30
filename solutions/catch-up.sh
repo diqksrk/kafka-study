@@ -64,7 +64,8 @@ lab1() {
   fi
 
   step "실습 1 ⑥ 브로커 켜기"
-  if pgrep -f kafka.Kafka > /dev/null; then
+  # 켜져 있는지는 브로커가 실제로 답하는지로 본다 (프로세스 이름 검색은 다른 명령줄에 걸릴 수 있음)
+  if timeout 10 kafka-topics.sh $BS --list > /dev/null 2>&1; then
     echo "   이미 켜져 있음"
   else
     kafka-server-start.sh -daemon "$HOME/kafka/config/server.properties"
