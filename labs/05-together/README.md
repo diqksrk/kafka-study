@@ -70,12 +70,12 @@ kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group st
 
 ```text
 GROUP       TOPIC  PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG  CONSUMER-ID    HOST           CLIENT-ID
-study-room  study  2         13              13              0    host-9421…     /172.31.1.0    host
-study-room  study  3          6               6               0    host-9421…     /172.31.1.0    host
-study-room  study  0          10              10              0    helper-54d2…   /172.31.14.83  helper
-study-room  study  1          9               9               0    helper-54d2…   /172.31.14.83  helper
-study-room  study  4          14              14              0    user1-e2c6…    /172.31.…      user1
-study-room  study  5          8               8               0    user2-7d32…    /172.31.…      user2
+study-room  study  0          10              10              0    host-9421…     /172.31.1.0    host
+study-room  study  1          9               9               0    host-9421…     /172.31.1.0    host
+study-room  study  2          13              13              0    user1-e2c6…    /172.31.7.19   user1
+study-room  study  3          6               6               0    user1-e2c6…    /172.31.7.19   user1
+study-room  study  4          14              14              0    user2-7d32…    /172.31.14.62  user2
+study-room  study  5          8               8               0    user2-7d32…    /172.31.14.62  user2
 탭1   Partition:4        Offset:…        k3      msg-3     ← 내 파티션 것만
 ```
 
@@ -96,9 +96,9 @@ for i in $(seq 61 90); do echo "k$i:msg-$i"; done | \
 
 ```text
 GROUP       TOPIC  PARTITION  …  CONSUMER-ID    HOST           CLIENT-ID
-study-room  study  4          …  user2-7d32…    /172.31.…      user2      ← user1 이 맡던 4 를 넘겨받음
-study-room  study  5          …  user2-7d32…    /172.31.…      user2
-…           (2 · 3 은 host, 0 · 1 은 helper — 그대로)
+study-room  study  2          …  host-9421…     /172.31.1.0    host       ← user1 이 맡던 2 를 넘겨받음
+study-room  study  3          …  user2-7d32…    /172.31.14.62  user2      ← user1 이 맡던 3 을 넘겨받음
+…           (0 · 1 은 host, 4 · 5 는 user2 — 그대로)
 ```
 
 **확인** — 나간 사람의 파티션을 남은 사람이 넘겨받으면 됩니다(누가 받을지는 이름 순). 다 보면 모두 탭 ① 을 Ctrl+C.

@@ -88,6 +88,7 @@ process.roles=broker,controller              ← 한 프로세스가 브로커 +
 node.id=1                                    ← 이 서버의 번호
 listeners=PLAINTEXT://:9092,CONTROLLER://:9093   ← 9092 는 클라이언트용 · 9093 은 컨트롤러용
 advertised.listeners=PLAINTEXT://localhost:9092,CONTROLLER://localhost:9093
+   ↑ 남에게 '이 주소로 찾아와' 하고 알려 주는 주소 · 지금은 이 서버 안에서만 통함 (실습 5 에서 바꿈)
 log.dirs=/home/ec2-user/kafka-data           ← 방금 바꾼 줄
 num.partitions=1                             ← 파티션 수를 안 정하면 1
 ```
