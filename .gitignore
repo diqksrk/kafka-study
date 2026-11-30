@@ -1,0 +1,6 @@
+# 사람마다 받는 접속 파일 — 저장소에 올리지 않는다
+key.pem
+*.pem
+ssh_config
+known_hosts
+*.zip
