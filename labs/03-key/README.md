@@ -103,6 +103,7 @@ Partition:1     Offset:1        kang    2             ← kang: 0 → 1
 Partition:1     Offset:2        kim     2              ← kim: 2 → 1
 Partition:2     Offset:0        kim     1
 Error while executing topic command : The topic resize currently has 4 partition(s); 2 would not be an increase.
+[…] ERROR …InvalidPartitionsException: … (TopicCommand)    ← 같은 거절의 로그 두 줄 · 정상
 ```
 
 **확인** — 같은 키의 1 과 2 가 다른 파티션에 있으면 됩니다. 늘리면 키의 자리가 바뀌고, 줄이기는 아예 안 됩니다.
