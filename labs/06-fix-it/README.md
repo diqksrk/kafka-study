@@ -85,7 +85,7 @@ alerts
 events
 oders
 orders
-resize · spread              ← 실제로는 한 줄에 하나씩 (여기는 두 줄을 줄여 보임)
+resize · spread              ← 실제로는 한 줄에 하나씩 · spread 는 실습 3 ⑤ 를 했을 때만
 ```
 
 **확인** — --list 에 만든 적 없는 토픽이 보이면 원인을 찾은 것입니다. 그 토픽의 파티션 수도 봅니다.

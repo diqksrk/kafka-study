@@ -107,7 +107,7 @@ Error while executing topic command : The topic resize currently has 4 partition
 
 **확인** — 같은 키의 1 과 2 가 다른 파티션에 있으면 됩니다. 늘리면 키의 자리가 바뀌고, 줄이기는 아예 안 됩니다.
 
-### ⑤ 많이 보내 보기
+### ⑤ 많이 보내 보기 (먼저 끝났으면)
 
 새 토픽 spread 에 키 없이 3만 건을 한꺼번에 보내고, 파티션마다 몇 건이 됐는지 봅니다.
 
