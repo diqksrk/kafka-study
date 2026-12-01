@@ -73,6 +73,7 @@ kafka-get-offsets.sh --bootstrap-server localhost:9092 --topic orders           
 kafka-consumer-groups.sh --bootstrap-server localhost:9092 --list
 kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group g1      # 읽은 자리 · LAG · 누가 맡았나
 kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group g1 --members   # 컨슈머마다 맡은 파티션 수
+kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group g1 --members --verbose  # 어느 파티션 — CURRENT-ASSIGNMENT 칸 (예: orders:0 · 없으면 -)
 kafka-consumer-groups.sh --bootstrap-server localhost:9092 --group g1 --topic orders \
   --reset-offsets --to-earliest --execute                                             # 처음으로 되돌리기 (그룹의 컨슈머를 다 끈 뒤)
 ```
