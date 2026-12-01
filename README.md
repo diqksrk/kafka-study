@@ -17,8 +17,8 @@
 2. [labs/02-topic](labs/02-topic) — 토픽 만들고 디스크의 파티션 폴더 보기, 보내고 읽기, 끝 오프셋, .log 파일 안
 3. [labs/03-key](labs/03-key) — 키 없이 · 키 붙여서, 파티션을 늘리면 같은 키가 어디로, 많이 보내기
 4. [labs/04-group](labs/04-group) — 한 그룹에 컨슈머 둘, 하나가 나가면, 다른 그룹, 랙, 처음으로 되돌리기
-5. [labs/05-together](labs/05-together) — 다 같이 kafka-host 서버의 브로커에 한 그룹으로
-6. [labs/06-fix-it](labs/06-fix-it) — 고장 셋의 원인 찾기 (보냈는데 안 와요 · 둘 중 하나만 일해요 · 보낸 것이 사라졌어요)
+5. [labs/05-together](labs/05-together) — 다 같이 kafka-host 서버의 브로커에 한 그룹으로, 내 서버에서 그룹 보기
+6. [labs/06-fix-it](labs/06-fix-it) — 고장의 원인 찾기 (보냈는데 안 와요 · 둘 중 하나만 일해요 · 먼저 끝났으면 보낸 것이 사라졌어요)
 
 ## 뒤처졌을 때
 

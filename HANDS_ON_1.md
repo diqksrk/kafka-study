@@ -1,6 +1,6 @@
 # 실습 가이드 — 카프카 스터디 1회차
 
-내 서버(EC2)에 카프카 4.4.0 을 직접 깔고, 토픽에 보내고 읽으며 파티션 · 오프셋 · 컨슈머 그룹을 눈으로 봅니다. 실습마다 단계가 있고, 마지막 실습 6 은 일부러 망가뜨린 고장 셋의 원인을 찾습니다.
+내 서버(EC2)에 카프카 4.4.0 을 직접 깔고, 토픽에 보내고 읽으며 파티션 · 오프셋 · 컨슈머 그룹을 눈으로 봅니다. 실습마다 단계가 있고, 마지막 실습 6 은 일부러 망가뜨린 고장의 원인을 찾습니다.
 
 | 실습 | 하는 일 |
 |---|---|
@@ -9,8 +9,8 @@
 | 2. 토픽 · 파티션 · 오프셋 | 토픽 만들기 · 디스크의 파티션 폴더 · 보내고 읽기 · 끝 오프셋 · .log 파일 |
 | 3. 키와 파티션 | 키 없이 · 키 붙여서 · 파티션을 늘리면 · 많이 보내기 |
 | 4. 컨슈머 그룹 | 한 그룹에 둘 · 하나가 나가면 · 다른 그룹 · 랙 · 처음으로 되돌리기 |
-| 5. 다 같이 한 그룹 | kafka-host 서버의 브로커에 모두가 같은 그룹으로 |
-| 6. 고장 찾기 | 보냈는데 안 와요 · 둘 중 하나만 일해요 · 보낸 것이 사라졌어요 |
+| 5. 다 같이 한 그룹 | kafka-host 서버의 브로커에 모두가 같은 그룹으로 · 내 서버에서 그룹 보기 |
+| 6. 고장 찾기 | 보냈는데 안 와요 · 둘 중 하나만 일해요 · (먼저 끝났으면) 보낸 것이 사라졌어요 |
 
 ## 실습 0. 준비
 
@@ -811,7 +811,7 @@ g1     orders  2          0
 
 ## 실습 5. 다 같이 한 그룹 — kafka-host 서버에 붙기
 
-이번에는 모두가 `kafka-host` 서버의 브로커 하나에 같은 그룹으로 붙습니다. **② 만 각자 칩니다.** ① · ③ · ④ 는 `kafka-host` 서버에서만 치는 단계라 화면을 같이 봅니다.
+이번에는 모두가 `kafka-host` 서버의 브로커 하나에 같은 그룹으로 붙습니다. **② · ④ 는 각자 칩니다.** ① · ③ · ⑤ 는 `kafka-host` 서버에서만 치는 단계라 화면을 같이 봅니다. ④ 에서는 내 서버에서 `kafka-host` 의 브로커에게 그룹을 물어, 맞힌 대로 나뉘었나 봅니다.
 
 ### ① 다른 서버에서도 붙게 (kafka-host 서버에서만 — 화면을 같이 봄)
 
@@ -875,12 +875,11 @@ The consumer rebalance protocol (KIP-848) is production-ready! Set group.protoco
 
 ### ③ kafka-host 가 보내면 (kafka-host 서버에서만 — 화면을 같이 봄)
 
-kafka-host 서버에서 키 k1 ~ k60 으로 60건을 보내고 그룹을 봅니다. 각자 탭 ① 에 무엇이 오나 봅니다.
+kafka-host 서버에서 키 k1 ~ k60 으로 60건을 보냅니다. 각자 탭 ① 에 몇 번 파티션 것이 오나 봅니다.
 
 ```bash
 for i in $(seq 1 60); do echo "k$i:msg-$i"; done | \
   kafka-console-producer.sh --bootstrap-server localhost:9092 --topic study --reader-config ~/key.properties
-kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group study-room
 ```
 
 **명령 풀이** (이 단계에서 새로 볼 것)
@@ -892,6 +891,36 @@ kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group st
 나와야 할 화면 (예시)
 
 ```text
+탭1   Partition:4        Offset:0        k3      msg-3
+탭1   Partition:4        Offset:1        k4      msg-4
+…
+탭1   Partition:5        Offset:0        k1      msg-1
+탭1   Partition:5        Offset:1        k16     msg-16
+…            ← 예: user2 라면 파티션 4 · 5 것만 (사람마다 다름)
+```
+
+**확인** — 내 탭 ① 에 몇몇 파티션의 레코드만 오면 됩니다. Partition 숫자를 봐 두세요 — 다음 단계에서 맞춰 봅니다.
+
+**막히면** — 아무것도 안 오면 ② 가 아직 붙는 중이었거나, 사람이 파티션(6)보다 많은 것 — 다음 단계 화면에서 확인.
+
+### ④ 내 서버에서 그룹 보기
+
+내 탭 ② 에서 kafka-host 의 브로커에게 그룹 study-room 을 묻고, 맞힌 대로 나뉘었나 봅니다.
+
+```bash
+kafka-consumer-groups.sh --bootstrap-server kafka-host:9092 --describe --group study-room      # 탭 ②
+```
+
+**명령 풀이** (이 단계에서 새로 볼 것)
+
+| 조각 | 뜻 |
+|---|---|
+| `--bootstrap-server kafka-host:9092` | kafka-host 서버의 브로커로 — 다 같이 붙는 곳 |
+| `--describe --group study-room` | 그룹 study-room 의 파티션마다 누가 · 어디까지 |
+
+나와야 할 화면 (예시)
+
+```text
 GROUP       TOPIC  PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG  CONSUMER-ID    HOST           CLIENT-ID
 study-room  study  0          10              10              0    host-9421…     /172.31.1.0    host
 study-room  study  1          9               9               0    host-9421…     /172.31.1.0    host
@@ -899,14 +928,14 @@ study-room  study  2          13              13              0    user1-e2c6…
 study-room  study  3          6               6               0    user1-e2c6…    /172.31.7.19   user1
 study-room  study  4          14              14              0    user2-7d32…    /172.31.14.62  user2
 study-room  study  5          8               8               0    user2-7d32…    /172.31.14.62  user2
-탭1   Partition:4        Offset:…        k3      msg-3     ← 내 파티션 것만
+← user2 라면 마지막 두 줄(4 · 5)이 내 것 — ③ 에서 탭 ① 에 온 Partition 숫자와 같음
 ```
 
-**확인** — 여섯 파티션이 사람 수만큼 나뉘고, 내 탭 ① 에는 내가 맡은 파티션의 레코드만 오면 됩니다.
+**확인** — 내 아이디(CLIENT-ID) 줄의 PARTITION 이 탭 ① 에 온 파티션과 같으면 됩니다. Range 로 맞힌 것과도 같은지 봅니다.
 
-**막히면** — LAG 가 0 이 아니거나 줄 순서가 다르면 몇 초 뒤 다시 보기 — 아직 나눠 받는 중.
+**막히면** — 줄이 사람 수만큼 안 보이거나 LAG 가 0 이 아니면 5초 뒤 다시 · 탭 ② 가 끊겼으면 ssh 로 다시 들어가서.
 
-### ④ 한 사람이 나가면 (kafka-host 서버에서만 — 화면을 같이 봄)
+### ⑤ 한 사람이 나가면 (kafka-host 서버에서만 — 화면을 같이 봄)
 
 한 사람만 탭 ① 을 Ctrl+C 로 끕니다. 10초 뒤 kafka-host 서버에서 그룹을 다시 보고 한 번 더 보냅니다.
 
@@ -932,7 +961,7 @@ study-room  study  3          …  user2-7d32…    /172.31.14.62  user2      �
 
 ## 실습 6. 고장 찾기
 
-고장 셋을 띄우고, 왜 안 오는지 **원인을 각자 찾습니다.** 보는 순서는 아래 '안 올 때 보는 순서' 에 있습니다. 원인을 한 줄로 말할 수 있으면 성공이고, 고치기까지 해 보면 더 좋습니다. 탭 셋을 그대로 씁니다.
+고장을 띄우고, 왜 안 오는지 **원인을 각자 찾습니다.** 보는 순서는 아래 '안 올 때 보는 순서' 에 있습니다. 원인을 한 줄로 말할 수 있으면 성공이고, 고치기까지 해 보면 더 좋습니다. 고장 3 은 1 · 2 를 먼저 끝냈을 때 해 봅니다. 탭 셋을 그대로 씁니다.
 
 ### 고장 1 보냈는데 안 와요 (원인은 각자)
 
@@ -986,7 +1015,7 @@ ops    console-consumer-af20…   /127.0.0.1  console-consumer  0
 
 **막히면** — 토픽을 만들 때 무엇을 안 적었나? · 고친 뒤에는 탭 ① · ② 를 껐다 켜야 다시 나눕니다.
 
-### 고장 3 보낸 것이 사라졌어요 (원인은 각자)
+### 고장 3 보낸 것이 사라졌어요 (먼저 끝났으면 · 원인은 각자)
 
 탭 ① 에서 orders 를 읽는 동안 탭 ③ 에서 환불 한 건을 보냅니다. 탭 ① 에 안 오는 이유를 찾습니다.
 
