@@ -992,6 +992,7 @@ kafka-topics.sh --bootstrap-server localhost:9092 --create --topic study --parti
 - **sed 가 바꾸는 줄** — `PLAINTEXT://localhost:9092` 가 있는 줄은 advertised.listeners 하나뿐입니다(listeners 는 `PLAINTEXT://:9092`). 구분자 `|` 는 주소에 `/` 가 있어서입니다.
 - **껐다 켜는 이유 · 기다리는 이유** — 설정은 켤 때만 읽습니다. kafka-server-stop.sh 는 '꺼져라' 신호만 보내고 바로 끝나는데, 브로커는 정리하느라 몇 초 더 삽니다. 바로 켜면 옛 브로커가 9092 포트와 데이터 폴더를 쥐고 있어 실패합니다.
 - **while pgrep … 읽기** — `pgrep -f kafka.Kafka` 는 명령줄에 kafka.Kafka 가 든 프로세스(브로커)를 찾고, 있으면 1초 쉬고 다시 봅니다. `> /dev/null` 은 찍히는 번호(PID)를 버립니다. 끝내 안 끝나면 Ctrl+C 후 `tail -20 ~/kafka/logs/server.log`.
+- **-daemon · sleep 10 · | head -1** — 실습 1 ⑥ 과 같습니다. `-daemon` 은 뒤에서 켜고 프롬프트를 바로 돌려줍니다(빼면 이 탭이 브로커 로그로 차고, 탭을 닫으면 브로커도 꺼집니다). 뜨는 데 몇 초 걸려서 10초 기다린 뒤에 묻습니다. `| head -1` 은 첫 줄(브로커가 알려 주는 주소)만 봅니다.
 - **--list 가 아니라 api-versions 로 보는 이유** — kafka-host 자기 자신에서는 주소가 틀려도(localhost) 붙어서 확인이 안 됩니다. api-versions 의 첫 줄은 브로커가 알려 주는 주소를 글자 그대로 보여 줍니다.
 - **study 를 파티션 6 으로** — 여럿이 한 그룹으로 나눠 맡을 몫입니다. 셋이면 둘씩 맡습니다.
 
