@@ -20,7 +20,7 @@ kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic orders --gro
 | `\` | 줄 끝에 두면 다음 줄로 이어지는 한 명령이라는 뜻입니다 |
 | `# 탭 ①` | 주석입니다. 셸은 무시하고, "터미널 탭 ① 에서 치세요" 라는 안내일 뿐입니다 |
 
-옵션의 뜻은 카프카 4.4.0 의 `--help` 에 있습니다 — 예: `kafka-console-consumer.sh --help`. 실습 단계마다 처음 나오는 조각의 풀이는 [HANDS_ON_1.md](../HANDS_ON_1.md) 의 각 단계 명령 아래 표에 있습니다.
+옵션의 뜻은 카프카 4.4.0 의 `--help` 에 있습니다 — 예: `kafka-console-consumer.sh --help`. 실습 단계마다 조각의 뜻과 이렇게 치는 이유는 [HANDS_ON_1.md](../HANDS_ON_1.md) 의 각 단계 명령 아래 **명령 풀이** 표에 있습니다.
 
 ## 브로커
 

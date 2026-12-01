@@ -2,7 +2,7 @@
 
 키가 없을 때와 있을 때 레코드가 어느 파티션으로 가는지, 파티션 수를 늘리면 같은 키가 어디로 가는지 봅니다.
 
-명령은 모두 **내 서버 안**(프롬프트 `[ec2-user@내아이디 ~]$`)에서 칩니다. 아직 서버에 안 들어갔으면 [접속 가이드](../../docs/CONNECT.md) 부터. 단계마다 **할 일 → 명령 → 나와야 할 화면(예시) → 확인** 순서이고, 명령 아래 **명령 풀이** · **왜 이렇게 치나** 가 있습니다. 화면의 오프셋 · ID · 시각은 사람마다 다릅니다.
+명령은 모두 **내 서버 안**(프롬프트 `[ec2-user@내아이디 ~]$`)에서 칩니다. 아직 서버에 안 들어갔으면 [접속 가이드](../../docs/CONNECT.md) 부터. 단계마다 **할 일 → 명령 → 나와야 할 화면(예시) → 확인** 순서이고, 명령 아래 **명령 풀이** 표(조각마다 뜻 · 이렇게 치는 이유)가 있습니다. 화면의 오프셋 · ID · 시각은 사람마다 다릅니다.
 
 > **뒤처졌으면** — 내 서버에서 아래 세 줄을 치면 앞 실습을 한 번에 해 두어 실습 3 부터 할 수 있습니다([solutions/catch-up.sh](../../solutions/catch-up.sh) · 이미 한 것은 건너뜀).
 >
@@ -21,16 +21,11 @@ seq 1 10 | kafka-console-producer.sh --bootstrap-server localhost:9092 --topic o
 kafka-get-offsets.sh --bootstrap-server localhost:9092 --topic orders
 ```
 
-**명령 풀이** (이 단계에서 새로 볼 것)
+**명령 풀이**
 
-| 조각 | 뜻 |
+| 조각 | 뜻 · 이렇게 치는 이유 |
 |---|---|
-| `seq 1 10 \|` | 1 ~ 10 을 한 줄씩 만들어 넘김 |
-
-**왜 이렇게 치나**
-
-- **seq 를 파이프로 넘기는 이유** — 열 줄을 손으로 치는 대신 `seq 1 10` 이 만든 줄을 프로듀서에 넘깁니다. 줄이 끝나면 프로듀서도 저절로 끝납니다.
-- **한 파티션에 몰리는 이유** — 키가 없으면 16KB(batch.size)를 보낼 때까지 한 파티션에 붙어 있다가 다른 파티션으로 옮깁니다. 열 줄은 16KB 가 안 됩니다.
+| `seq 1 10 \|` | 1 ~ 10 을 한 줄씩 만들어 프로듀서에 넘깁니다. 열 줄을 손으로 치는 대신이고, 줄이 끝나면 프로듀서도 저절로 끝납니다. 키 없이 가므로 16KB 가 찰 때까지 한 파티션에 붙어 있어 열 줄은 한 곳에 몰립니다. |
 
 나와야 할 화면 (예시)
 
@@ -56,17 +51,13 @@ kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic orders --fro
   --formatter-config ~/show.properties | grep -v null    # 키 있는 것만 · 다 보이면 Ctrl+C
 ```
 
-**명령 풀이** (이 단계에서 새로 볼 것)
+**명령 풀이**
 
-| 조각 | 뜻 |
+| 조각 | 뜻 · 이렇게 치는 이유 |
 |---|---|
-| `--reader-config ~/key.properties` | 읽기 설정 — '키:값' 을 나눠 보냄 |
-
-**왜 이렇게 치나**
-
-- **key.properties 를 만드는 이유** — `parse.key=true` · `key.separator=:` 가 있어야 한 줄을 ':' 앞(키)과 뒤(값)로 나눕니다. 없으면 kang:cart 전체가 값이고 키는 null.
-- **같은 키가 같은 파티션인 이유** — 파티션 = 키의 해시를 파티션 수로 나눈 나머지. 계산이라 누가 해도 kang 은 0 입니다.
-- **| grep -v null** — ① 에서 키 없이 보낸 줄(키 null)을 빼고 키 있는 것만 봅니다.
+| `parse.key · key.separator` | 한 줄을 ':' 앞(키)과 뒤(값)로 나누게 하는 설정입니다. 이 파일이 없으면 kang:cart 전체가 값이고 키는 null 입니다. |
+| `--reader-config ~/key.properties` | 읽기 설정 — 프로듀서가 친 줄을 이 파일대로 '키:값' 으로 나눠 보냅니다. 키가 있으면 파티션 = 키의 해시를 파티션 수로 나눈 나머지라, 누가 보내도 kang 은 0 입니다. |
+| `\| grep -v null` | ① 에서 키 없이 보낸 줄(키 null)을 빼고 키 있는 것만 봅니다. |
 
 나와야 할 화면 (예시)
 
@@ -95,18 +86,13 @@ kafka-topics.sh --bootstrap-server localhost:9092 --alter --topic resize --parti
 kafka-topics.sh --bootstrap-server localhost:9092 --describe --topic resize | head -1
 ```
 
-**명령 풀이** (이 단계에서 새로 볼 것)
+**명령 풀이**
 
-| 조각 | 뜻 |
+| 조각 | 뜻 · 이렇게 치는 이유 |
 |---|---|
-| `--alter --partitions 4` | 파티션 수 바꾸기 (늘리기만 됨) |
-| `\| head -1` | 첫 줄만 |
-
-**왜 이렇게 치나**
-
-- **새 토픽 resize 를 쓰는 이유** — 늘리기 전 · 뒤를 깨끗이 비교하려고 빈 토픽에서 합니다. orders 는 실습 4 에서 그대로 씁니다.
-- **--alter --partitions 4** — 파티션 수를 바꿉니다. 늘리기만 됩니다(④ 에서 줄여 봄).
-- **| head -1** — `--describe` 의 첫 줄(토픽 요약 · PartitionCount)만 봅니다.
+| `--create --topic resize` | 새 토픽에서 합니다. 늘리기 전 · 뒤를 깨끗이 비교하려는 것이고, orders 는 실습 4 에서 그대로 씁니다. |
+| `--alter --partitions 4` | 파티션 수를 바꿉니다. 늘리기만 됩니다(④ 에서 줄여 봄). |
+| `\| head -1` | 첫 줄만 봅니다. `--describe` 의 첫 줄이 토픽 요약(PartitionCount)입니다. |
 
 나와야 할 화면 (예시)
 
@@ -129,11 +115,12 @@ kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic resize --fro
 kafka-topics.sh --bootstrap-server localhost:9092 --alter --topic resize --partitions 2      # 줄여 보기
 ```
 
-**왜 이렇게 치나**
+**명령 풀이**
 
-- **같은 키를 다시 보내는 이유** — 파티션 수가 3 → 4 로 바뀌면 '해시 ÷ 파티션 수' 의 나머지가 바뀌어 키의 자리가 옮겨집니다. 이미 있는 레코드는 옮기지 않아서 한 키가 두 파티션에 나뉩니다.
-- **그래서 생기는 일** — 키마다 지키던 순서가 깨질 수 있습니다. 그래서 파티션 수는 처음에 넉넉히 정합니다.
-- **줄여 보는 이유** — 안 된다는 것을 직접 봅니다. 줄이면 없어질 파티션의 레코드를 둘 곳이 없어 카프카는 줄이기를 받지 않습니다.
+| 조각 | 뜻 · 이렇게 치는 이유 |
+|---|---|
+| `printf "kang:2\nhan:2\nkim:2\n"` | ③ 과 같은 키를 다시 보냅니다. 파티션 수가 3 → 4 로 바뀌면 '해시 ÷ 파티션 수' 의 나머지가 바뀌어 키의 자리가 옮겨집니다. 이미 있는 레코드는 옮기지 않아서 한 키가 두 파티션에 나뉘고, 키마다 지키던 순서가 깨질 수 있습니다 — 그래서 파티션 수는 처음에 넉넉히 정합니다. |
+| `--alter --partitions 2` | 줄여 봅니다. 줄이면 없어질 파티션의 레코드를 둘 곳이 없어서 카프카는 줄이기를 받지 않습니다 — 에러가 나는 게 정상. |
 
 나와야 할 화면 (예시)
 
@@ -161,20 +148,14 @@ kafka-producer-perf-test.sh --topic spread --num-records 30000 --record-size 100
 kafka-get-offsets.sh --bootstrap-server localhost:9092 --topic spread
 ```
 
-**명령 풀이** (이 단계에서 새로 볼 것)
+**명령 풀이**
 
-| 조각 | 뜻 |
+| 조각 | 뜻 · 이렇게 치는 이유 |
 |---|---|
-| `kafka-producer-perf-test.sh` | 많이 보내 보는 성능 시험 도구 |
-| `--num-records · --record-size` | 몇 건 · 한 건 몇 바이트 |
-| `--throughput -1` | 속도 제한 없이 |
-| `--command-property bootstrap.servers=…` | 브로커 주소를 프로듀서 설정으로 줌 (--bootstrap-server 도 됨) |
-
-**왜 이렇게 치나**
-
-- **perf-test 를 쓰는 이유** — 콘솔 프로듀서로 3만 줄을 칠 수는 없으니, 같은 크기의 레코드를 정한 수만큼 최대 속도로 보내고 속도 · 지연을 알려 주는 도구를 씁니다.
-- **bootstrap.servers 를 이렇게 주는 이유** — 이 도구는 프로듀서 설정 이름을 그대로 받습니다(`--bootstrap-server` 도 됨).
-- **비슷하게 나뉘는 이유** — 키가 없으면 16KB 를 보낼 때마다 다음 파티션으로 옮기므로, 많이 보내면 고르게 퍼집니다.
+| `kafka-producer-perf-test.sh` | 많이 보내 보는 성능 시험 도구입니다. 콘솔 프로듀서로 3만 줄을 칠 수는 없으니, 같은 크기의 레코드를 정한 수만큼 최대 속도로 보내고 속도 · 지연을 알려 줍니다. |
+| `--num-records · --record-size` | 몇 건 · 한 건 몇 바이트. |
+| `--throughput -1` | 속도 제한 없이. |
+| `--command-property bootstrap.servers=…` | 브로커 주소를 프로듀서 설정 이름 그대로 줍니다(이 도구는 `--bootstrap-server` 도 받습니다). |
 
 나와야 할 화면 (예시)
 
