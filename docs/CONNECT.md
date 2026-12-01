@@ -65,6 +65,8 @@ ssh -F $HOME/kafka-study/ssh_config kafka
 Remove-Item -Recurse -Force $HOME\kafka-study, $HOME\Downloads\kafka-study.zip     # Windows
 ```
 
+Mac 은 줄 끝에 `#` 설명을 붙이지 않습니다(기본 셸 zsh 는 `#` 를 주석으로 안 읽어서 그 뒤까지 지울 대상이 됩니다).
+
 ```bash
-rm -rf ~/kafka-study ~/Downloads/kafka-study.zip                                  # Mac
+rm -rf ~/kafka-study ~/Downloads/kafka-study.zip
 ```

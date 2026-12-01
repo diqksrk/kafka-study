@@ -177,7 +177,7 @@ kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic orders --gro
 
 | 조각 | 뜻 · 이렇게 치는 이유 |
 |---|---|
-| `--reset-offsets --to-earliest` | 그룹의 읽은 자리를 남아 있는 것 중 맨 앞으로 옮깁니다(`--to-latest` · `--to-offset` · `--to-datetime` · `--shift-by` 도 있음). 켜진 컨슈머가 있으면 읽은 자리를 곧 다시 적어 버려서, 그룹의 컨슈머를 다 끈 지금 합니다. |
+| `--reset-offsets --to-earliest` | 그룹의 읽은 자리를 남아 있는 것 중 맨 앞으로 옮깁니다(`--to-latest` · `--to-offset` · `--to-datetime` · `--shift-by` 도 있음). 그룹에 켜진 컨슈머가 있으면 카프카가 거절해서(… is inactive), 그룹의 컨슈머를 다 끈 지금 합니다. |
 | `--execute` | 정말 바꿉니다. 빼면 바뀔 자리만 보여 주고(미리 보기 · dry-run) 실제로는 안 바꾸는, 실수를 막는 안전장치입니다. |
 
 나와야 할 화면 (예시)

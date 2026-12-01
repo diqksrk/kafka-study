@@ -33,7 +33,7 @@ kafka-topics.sh --bootstrap-server localhost:9092 --create --topic study --parti
 | `kafka-server-stop.sh` | 브로커를 끕니다. 설정은 켤 때만 읽어서 껐다 켭니다. '꺼져라' 신호만 보내고 바로 끝나는데, 브로커는 정리하느라 몇 초 더 삽니다. |
 | `while pgrep -f … ; do sleep 1; done` | 브로커(명령줄에 kafka.Kafka 가 든 프로세스)가 사라질 때까지 1초씩 기다립니다. 바로 켜면 옛 브로커가 9092 포트와 데이터 폴더를 쥐고 있어 실패합니다. `> /dev/null` 은 찍히는 번호(PID)를 버립니다. |
 | `-daemon · sleep 10` | 실습 1 ⑥ 과 같습니다 — 뒤에서 켜고 프롬프트를 바로 돌려받은 뒤, 뜨는 데 몇 초 걸려서 10초 기다립니다. |
-| `kafka-broker-api-versions.sh` | 브로커 판 정보를 봅니다. 첫 줄(`\| head -1`)이 브로커가 알려 주는 주소를 글자 그대로 보여 줍니다. `--list` 로는 kafka-host 자기 자신에서 주소가 틀려도(localhost) 붙어서 확인이 안 됩니다. |
+| `kafka-broker-api-versions.sh` | 브로커 판 정보를 봅니다. 첫 줄(`\| head -1`)이 브로커가 알려 주는 주소를 글자 그대로 보여 줍니다. `kafka-topics.sh --list` 로는 kafka-host 자기 자신에서 주소가 틀려도(localhost) 붙어서 확인이 안 됩니다. |
 | `--partitions 6` | 여럿이 한 그룹으로 나눠 맡을 몫입니다. 셋이면 둘씩 맡습니다. |
 
 나와야 할 화면 (예시)

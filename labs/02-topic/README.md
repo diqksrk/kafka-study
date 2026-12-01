@@ -26,7 +26,7 @@ kafka-topics.sh --bootstrap-server localhost:9092 --describe --topic orders
 | 조각 | 뜻 · 이렇게 치는 이유 |
 |---|---|
 | `kafka-topics.sh` | 토픽을 만들고 · 보고 · 바꾸는 도구입니다. |
-| `--bootstrap-server localhost:9092` | 처음 물어볼 브로커 — 내 서버의 브로커입니다. 카프카 도구는 파일을 직접 고치지 않고 브로커에게 부탁하므로, 어느 브로커에 물을지 늘 적고 브로커가 켜져 있어야 합니다. |
+| `--bootstrap-server localhost:9092` | 처음 물어볼 브로커 — 내 서버의 브로커입니다. 토픽 · 보내기 · 읽기 · 그룹 도구는 파일을 직접 고치지 않고 브로커에게 부탁하므로, 어느 브로커에 물을지 늘 적고 브로커가 켜져 있어야 합니다. |
 | `--create · --describe` | 만들기 · 자세히 보기. 만들고 바로 보는 것은 말한 대로(파티션 3) 됐는지, 파티션마다 누가(Leader) 맡았는지 보려는 것입니다 — 브로커가 하나라 셋 다 1 번. |
 | `--topic orders` | 다룰 토픽 이름. |
 | `--partitions 3` | 파티션 수입니다. 안 적으면 실습 1 ④ 에서 본 `num.partitions=1` 이라 파티션 하나짜리가 됩니다. |

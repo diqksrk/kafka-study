@@ -39,6 +39,7 @@ kafka-topics.sh --bootstrap-server localhost:9092 --list
 kafka-topics.sh --bootstrap-server localhost:9092 --create --topic orders --partitions 3
 kafka-topics.sh --bootstrap-server localhost:9092 --describe --topic orders
 kafka-topics.sh --bootstrap-server localhost:9092 --alter --topic orders --partitions 4     # 늘리기만 됨
+kafka-topics.sh --bootstrap-server localhost:9092 --delete --topic oders                    # 토픽 지우기 (실습 6 고장 3)
 ```
 
 ## 보내기 (프로듀서)
@@ -96,4 +97,4 @@ printf "parse.key=true\nkey.separator=:\n" > ~/key.properties                   
 
 ## 안 올 때 보는 순서
 
-보내는 쪽에서 받는 쪽으로: ① 토픽이 있나 · 파티션 몇 개(`--list` · `--describe`) → ② 레코드가 들어왔나(`kafka-get-offsets.sh`) → ③ 그룹이 어디까지 읽었나(`--describe --group`) → ④ 컨슈머가 붙어 있나 · 노는 컨슈머(`--members` 의 `#PARTITIONS`).
+보내는 쪽에서 받는 쪽으로: ① 토픽이 있나 · 파티션 몇 개(`--list` · `--describe`) → ② 레코드가 들어왔나(`kafka-get-offsets.sh`) → ③ 그룹이 어디까지 읽었나(`--describe --group`) → ④ 컨슈머가 붙어 있나 · 노는 컨슈머(`--members` 의 `#PARTITIONS` · 어느 파티션인지는 `--members --verbose` 의 `CURRENT-ASSIGNMENT`).

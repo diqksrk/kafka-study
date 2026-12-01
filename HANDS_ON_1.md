@@ -34,8 +34,8 @@ icacls $HOME\kafka-study\key.pem /inheritance:r /grant:r "$($env:USERNAME):(R)" 
 
 ```bash
 unzip -o ~/Downloads/kafka-study.zip -d ~
-chmod 600 ~/kafka-study/key.pem                     # 키 파일은 나만 읽게 (안 하면 ssh 가 거절)
-ssh -F $HOME/kafka-study/ssh_config kafka           # 내 서버로 들어감
+chmod 600 ~/kafka-study/key.pem
+ssh -F $HOME/kafka-study/ssh_config kafka
 ```
 
 **명령 풀이**
@@ -45,9 +45,10 @@ ssh -F $HOME/kafka-study/ssh_config kafka           # 내 서버로 들어감
 | `Expand-Archive … -DestinationPath $HOME` | 받은 zip 을 내 홈 폴더에 풉니다(`-Force` = 이미 있으면 덮어씀). 명령이 모두 `$HOME\kafka-study\…` 경로를 써서, 다른 곳에 풀면 ssh 가 설정 파일과 키를 못 찾습니다. |
 | `ssh -F <파일> kafka` | 접속 설정 파일(`ssh_config`)을 읽어 그 안의 kafka, 곧 내 서버로 들어갑니다. 주소 · 사용자(ec2-user) · 키 파일이 그 파일에 적혀 있어서 주소를 손으로 칠 일이 없습니다. |
 | `icacls … /grant:r` | 키 파일 권한을 '나만 읽기' 로 줄입니다. ssh 는 남도 읽을 수 있는 키 파일을 위험하다고 보고 쓰지 않으므로, too open 이 나올 때만 칩니다. |
-| `#` | 주석입니다. 셸은 `#` 뒤를 무시하므로 안내 글까지 같이 붙여 넣어도 됩니다. |
+| `#` | 주석입니다. PowerShell 은 `#` 뒤를 무시하므로 안내 글까지 같이 붙여 넣어도 됩니다. |
 | `unzip -o … -d ~` | 받은 zip 을 홈(`~`)에 풉니다 — 명령이 모두 `~/kafka-study/…` 경로를 씁니다. `-o` 는 같은 이름의 파일이 있으면 묻지 않고 덮어써서, 두 번 풀어도 중간에 멈추지 않습니다. |
 | `chmod 600` | 키 파일을 나만 읽고 쓰게 합니다(600). 압축에서 풀린 키는 남도 읽을 수 있는 권한이라 ssh 가 UNPROTECTED 라며 거절하므로 ssh 보다 먼저 칩니다. |
+| `zsh 와 #` | Mac 기본 셸(zsh)은 내 PC 터미널에서 `#` 를 주석으로 읽지 않습니다. 그래서 이 단계 명령에는 `#` 설명을 붙이지 않았습니다 — 서버 안(bash)에서는 `#` 가 주석입니다. |
 
 나와야 할 화면 (예시)
 
@@ -153,7 +154,7 @@ sha512sum kafka_2.13-4.4.0.tgz | cut -c1-16                            # 지문 
 
 | 조각 | 뜻 · 이렇게 치는 이유 |
 |---|---|
-| `curl -fO <주소>` | 주소의 파일을 내려받습니다(`-O` = 원래 이름으로 저장). `-f` 는 실패하면 멈춤 — 빼면 주소가 틀려 404 가 나도 그 에러 페이지를 파일로 저장하고 성공처럼 끝나서, ③ 의 tar 에서야 엉뚱한 에러가 납니다. |
+| `curl -fO <주소>` | 주소의 파일을 내려받습니다(`-O` = 원래 이름으로 저장). `-f` 는 실패하면 멈춤 — 빼면 주소가 틀려 404 가 나도 그 에러 페이지를 파일로 저장하고 성공처럼 끝나서, 바로 아래 지문부터 엉뚱하게 나옵니다(③ 의 tar 도 실패). |
 | `dlcdn.apache.org` | 아파치가 지금 판을 내려 주는 곳입니다. 새 판이 나오면 옛 판은 archive.apache.org 로 옮겨집니다 — 막히면 칸의 주소. |
 | `sha512sum … \| cut -c1-16` | 파일 지문(sha512)을 계산해 앞 16글자만 봅니다. 받은 파일이 공식 파일과 한 바이트도 다르지 않은지 보는 것이고, 한 바이트만 달라도 지문이 통째로 달라지니 앞 16글자만 맞춰 봐도 됩니다. |
 
@@ -324,7 +325,7 @@ kafka-topics.sh --bootstrap-server localhost:9092 --describe --topic orders
 | 조각 | 뜻 · 이렇게 치는 이유 |
 |---|---|
 | `kafka-topics.sh` | 토픽을 만들고 · 보고 · 바꾸는 도구입니다. |
-| `--bootstrap-server localhost:9092` | 처음 물어볼 브로커 — 내 서버의 브로커입니다. 카프카 도구는 파일을 직접 고치지 않고 브로커에게 부탁하므로, 어느 브로커에 물을지 늘 적고 브로커가 켜져 있어야 합니다. |
+| `--bootstrap-server localhost:9092` | 처음 물어볼 브로커 — 내 서버의 브로커입니다. 토픽 · 보내기 · 읽기 · 그룹 도구는 파일을 직접 고치지 않고 브로커에게 부탁하므로, 어느 브로커에 물을지 늘 적고 브로커가 켜져 있어야 합니다. |
 | `--create · --describe` | 만들기 · 자세히 보기. 만들고 바로 보는 것은 말한 대로(파티션 3) 됐는지, 파티션마다 누가(Leader) 맡았는지 보려는 것입니다 — 브로커가 하나라 셋 다 1 번. |
 | `--topic orders` | 다룰 토픽 이름. |
 | `--partitions 3` | 파티션 수입니다. 안 적으면 실습 1 ④ 에서 본 `num.partitions=1` 이라 파티션 하나짜리가 됩니다. |
@@ -836,7 +837,7 @@ kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic orders --gro
 
 | 조각 | 뜻 · 이렇게 치는 이유 |
 |---|---|
-| `--reset-offsets --to-earliest` | 그룹의 읽은 자리를 남아 있는 것 중 맨 앞으로 옮깁니다(`--to-latest` · `--to-offset` · `--to-datetime` · `--shift-by` 도 있음). 켜진 컨슈머가 있으면 읽은 자리를 곧 다시 적어 버려서, 그룹의 컨슈머를 다 끈 지금 합니다. |
+| `--reset-offsets --to-earliest` | 그룹의 읽은 자리를 남아 있는 것 중 맨 앞으로 옮깁니다(`--to-latest` · `--to-offset` · `--to-datetime` · `--shift-by` 도 있음). 그룹에 켜진 컨슈머가 있으면 카프카가 거절해서(… is inactive), 그룹의 컨슈머를 다 끈 지금 합니다. |
 | `--execute` | 정말 바꿉니다. 빼면 바뀔 자리만 보여 주고(미리 보기 · dry-run) 실제로는 안 바꾸는, 실수를 막는 안전장치입니다. |
 
 나와야 할 화면 (예시)
@@ -880,7 +881,7 @@ kafka-topics.sh --bootstrap-server localhost:9092 --create --topic study --parti
 | `kafka-server-stop.sh` | 브로커를 끕니다. 설정은 켤 때만 읽어서 껐다 켭니다. '꺼져라' 신호만 보내고 바로 끝나는데, 브로커는 정리하느라 몇 초 더 삽니다. |
 | `while pgrep -f … ; do sleep 1; done` | 브로커(명령줄에 kafka.Kafka 가 든 프로세스)가 사라질 때까지 1초씩 기다립니다. 바로 켜면 옛 브로커가 9092 포트와 데이터 폴더를 쥐고 있어 실패합니다. `> /dev/null` 은 찍히는 번호(PID)를 버립니다. |
 | `-daemon · sleep 10` | 실습 1 ⑥ 과 같습니다 — 뒤에서 켜고 프롬프트를 바로 돌려받은 뒤, 뜨는 데 몇 초 걸려서 10초 기다립니다. |
-| `kafka-broker-api-versions.sh` | 브로커 판 정보를 봅니다. 첫 줄(`\| head -1`)이 브로커가 알려 주는 주소를 글자 그대로 보여 줍니다. `--list` 로는 kafka-host 자기 자신에서 주소가 틀려도(localhost) 붙어서 확인이 안 됩니다. |
+| `kafka-broker-api-versions.sh` | 브로커 판 정보를 봅니다. 첫 줄(`\| head -1`)이 브로커가 알려 주는 주소를 글자 그대로 보여 줍니다. `kafka-topics.sh --list` 로는 kafka-host 자기 자신에서 주소가 틀려도(localhost) 붙어서 확인이 안 됩니다. |
 | `--partitions 6` | 여럿이 한 그룹으로 나눠 맡을 몫입니다. 셋이면 둘씩 맡습니다. |
 
 나와야 할 화면 (예시)
@@ -1020,7 +1021,7 @@ study-room  study  3          …  user2-7d32…    /172.31.14.62  user2      �
 
 ## 실습 6. 고장 찾기
 
-고장을 띄우고, 왜 안 오는지 **원인을 각자 찾습니다.** 보는 순서는 아래 '안 올 때 보는 순서' 에 있습니다. 원인을 한 줄로 말할 수 있으면 성공이고, 고치기까지 해 보면 더 좋습니다. 고장 3 은 1 · 2 를 먼저 끝냈을 때 해 봅니다. 탭 셋을 그대로 씁니다. 고장마다 바로 뒤에 **정답**이 있습니다 — 먼저 직접 찾아 본 뒤에 보세요.
+고장을 띄우고, 왜 안 오는지 **원인을 각자 찾습니다.** 보는 순서는 맨 뒤 '안 올 때 보는 순서' 에 있습니다. 원인을 한 줄로 말할 수 있으면 성공이고, 고치기까지 해 보면 더 좋습니다. 고장 3 은 1 · 2 를 먼저 끝냈을 때 해 봅니다. 탭 셋을 그대로 씁니다. 고장마다 바로 뒤에 **정답**이 있습니다 — 먼저 직접 찾아 본 뒤에 보세요.
 
 ### 고장 1 보냈는데 안 와요 (원인은 각자)
 
@@ -1052,7 +1053,7 @@ report  events  2          0               0               0    -            -  
 
 **원인** — 새 그룹은 읽은 자리 기록이 없어서, 기본값(auto.offset.reset=latest)대로 켠 순간의 끝부터 읽습니다. 다섯 건은 켜기 전에 이미 들어와 있어 지난 것으로 보고 건너뛰었고, 그 뒤로 더 보낸 게 없어 아무것도 안 왔습니다.
 
-**단서** — 위 화면에서 볼 곳
+**단서** — 위 화면과 더 쳐 볼 명령에서 볼 곳
 
 ```text
 PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG
@@ -1070,9 +1071,9 @@ kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic events --gro
   --formatter-config ~/show.properties                     # 1 ~ 5 다섯 건이 오면 성공
 ```
 
-**함정** — **--from-beginning 을 붙여도 안 옵니다** 읽은 자리 기록이 없을 때만 듣는 옵션인데 report 에는 이미 '5 까지 읽음' 이 있습니다. 되돌리기는 그룹의 컨슈머를 다 끈 뒤에(이미 Ctrl+C).
+**함정** — **--from-beginning 을 붙여도 안 옵니다** — 읽은 자리 기록이 없을 때만 듣는 옵션인데 report 에는 이미 '5 까지 읽음' 이 있습니다. 되돌리기는 그룹의 컨슈머를 다 끈 뒤에(이미 Ctrl+C).
 
-**현업에서** — 새 서비스(새 그룹)를 붙이면 그 전 데이터는 읽지 않습니다. 처음부터 처리해야 하면 auto.offset.reset=earliest 를 설정에 적어 둡니다.
+**현업에서** — 새 서비스(새 그룹)를 붙이면 기본값(latest)으로는 그 전 데이터를 읽지 않습니다. 처음부터 처리해야 하면 auto.offset.reset=earliest 를 설정에 적어 둡니다.
 
 ### 고장 2 둘 중 하나만 일해요 (원인은 각자)
 
@@ -1090,7 +1091,7 @@ kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group op
 나와야 할 화면 (예시)
 
 ```text
-탭1   Partition:0  kang a1  ·  han a2  ·  kim a3      탭2   (아무것도 안 옴)
+탭1   Partition:0  kang a1  ·  han a2  ·  kim a3      탭2   (아무것도 안 옴)   ← 반대일 수도
 GROUP  CONSUMER-ID              HOST        CLIENT-ID         #PARTITIONS
 ops    console-consumer-26eb…   /127.0.0.1  console-consumer  1
 ops    console-consumer-af20…   /127.0.0.1  console-consumer  0
@@ -1098,13 +1099,13 @@ ops    console-consumer-af20…   /127.0.0.1  console-consumer  0
 
 **확인** — #PARTITIONS 가 1 과 0 이면 원인 근처입니다. 왜 하나뿐인지는 --describe --topic alerts 에 있습니다.
 
-**막히면** — 토픽을 만들 때 무엇을 안 적었나? · 고친 뒤에는 탭 ① · ② 를 껐다 켜야 다시 나눕니다.
+**막히면** — 토픽을 만들 때 무엇을 안 적었나? · 고친 뒤에는 탭 ① · ② 를 껐다 켜야 바로 다시 나눕니다.
 
 #### 정답 — 직접 찾아 본 뒤에 읽기
 
 **원인** — 토픽을 만들 때 --partitions 를 안 적어서, 기본값(num.partitions=1)대로 파티션 하나짜리 토픽이 됐습니다. 파티션 하나는 그룹 안에서 컨슈머 하나만 맡습니다. 그래서 세 건이 모두 한쪽에 가고 다른 쪽은 놉니다.
 
-**단서** — 위 화면에서 볼 곳
+**단서** — 위 화면과 더 쳐 볼 명령에서 볼 곳
 
 ```text
 CONSUMER-ID              #PARTITIONS  CURRENT-ASSIGNMENT   ← --members --verbose 의 칸 일부
@@ -1117,14 +1118,14 @@ Topic: alerts  …  PartitionCount: 1  …        ← --describe --topic alerts 
 
 ```bash
 kafka-topics.sh --bootstrap-server localhost:9092 --alter --topic alerts --partitions 2
-# 탭 ① · ② 를 Ctrl+C 로 껐다 다시 켭니다 (켜 둔 채로는 몇 분 뒤에야 다시 나눔)
+# 여기서 멈추고 탭 ① · ② 를 Ctrl+C 로 껐다 켠 뒤 아래 두 줄 (켜 둔 채로는 몇 분 뒤에야 나눔)
 kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group ops \
   --members --verbose                       # #PARTITIONS 1 과 1 (alerts:0 · alerts:1) 이면 성공
 ```
 
-**함정** — **컨슈머를 더 켜도 안 됩니다** 파티션보다 많은 컨슈머는 남는 만큼 놉니다. 나눠 맡을 파티션을 늘려야 합니다.
+**함정** — **컨슈머를 더 켜도 안 됩니다** — 파티션보다 많은 컨슈머는 남는 만큼 놉니다. 나눠 맡을 파티션을 늘려야 합니다.
 
-**더 보기** — **그룹을 보는 세 가지** 몇 개씩 맡았나 = --members · 어느 파티션을 맡았나 = --members --verbose · 파티션마다 누가 맡았고 얼마나 밀렸나(LAG) = 옵션 없이 --describe (맡은 게 없는 컨슈머는 안 나옴).
+**더 보기** — **그룹을 보는 세 가지** — 몇 개씩 맡았나 = --members · 어느 파티션을 맡았나 = --members --verbose · 파티션마다 누가 맡았고 얼마나 밀렸나(LAG) = 옵션 없이 --describe (맡은 게 없는 컨슈머는 안 나옴).
 
 **현업에서** — 파티션 수는 토픽을 만들 때 정해 둡니다. 나중에 늘리면 키의 자리가 바뀝니다(실습 3 ③ · ④).
 
@@ -1160,7 +1161,7 @@ resize · spread              ← 실제로는 한 줄에 하나씩 · spread �
 
 **원인** — 보낸 토픽 이름이 oders 입니다(orders 의 오타). 브로커는 없는 토픽에 보내면 그 자리에서 만들어 버립니다(auto.create.topics.enable 기본 켜짐 · 파티션은 기본 1개). 환불은 사라진 게 아니라 oders 라는 다른 토픽으로 갔습니다. 탭 ① 은 orders 를 읽고 있어서 안 온 것입니다.
 
-**단서** — 위 화면에서 볼 곳
+**단서** — 위 화면과 더 쳐 볼 명령에서 볼 곳
 
 ```text
 WARN [Producer clientId=console-producer] … {oders=UNKNOWN_TOPIC_OR_PARTITION} …
@@ -1177,7 +1178,7 @@ echo "kim:refund" | kafka-console-producer.sh --bootstrap-server localhost:9092 
 kafka-topics.sh --bootstrap-server localhost:9092 --delete --topic oders   # 잘못 생긴 토픽 지우기
 ```
 
-**함정** — **에러가 아니라 WARN 한 줄입니다** 보내기는 성공으로 끝나서 그냥 지나치기 쉽습니다. 보냈는데 안 오면 토픽 이름부터 한 글자씩 봅니다.
+**함정** — **에러가 아니라 WARN 한 줄입니다** — 보내기는 성공으로 끝나서 그냥 지나치기 쉽습니다. 보냈는데 안 오면 토픽 이름부터 한 글자씩 봅니다.
 
 **현업에서** — 토픽 자동 생성을 끄거나(auto.create.topics.enable=false), 켜져 있으면 토픽을 쓰기 전에 직접 만듭니다.
 
