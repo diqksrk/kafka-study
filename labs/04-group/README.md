@@ -23,8 +23,16 @@ kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic orders --gro
 kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic orders --group g1 \
   --formatter-config ~/show.properties --command-property client.id=tab2       # 탭 ②
 
-kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group g1                  # 탭 ③
+kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group g1   # 탭 ③ · 그룹 보기
 ```
+
+**명령 풀이** (이 단계에서 새로 볼 것)
+
+| 조각 | 뜻 |
+|---|---|
+| `--group g1` | 컨슈머 그룹 g1 로 — 파티션을 나눠 맡음 |
+| `--command-property client.id=tab1` | 이 컨슈머에 붙이는 이름표 |
+| `kafka-consumer-groups.sh --describe` | 그룹이 어디까지 읽었나 · 랙 · 누가 맡았나 |
 
 나와야 할 화면 (예시)
 
@@ -90,6 +98,12 @@ kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic orders --gro
   --formatter-config ~/show.properties                                      # 탭 ②
 ```
 
+**명령 풀이** (이 단계에서 새로 볼 것)
+
+| 조각 | 뜻 |
+|---|---|
+| `--group g2 --from-beginning` | 커밋이 없는 새 그룹이라 처음부터 |
+
 나와야 할 화면 (예시)
 
 ```text
@@ -134,6 +148,13 @@ kafka-consumer-groups.sh --bootstrap-server localhost:9092 --group g1 --topic or
 kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic orders --group g1 \
   --formatter-config ~/show.properties                     # 탭 ① · 다 보이면 Ctrl+C
 ```
+
+**명령 풀이** (이 단계에서 새로 볼 것)
+
+| 조각 | 뜻 |
+|---|---|
+| `--reset-offsets --to-earliest` | 그룹의 읽은 자리를 맨 앞으로 |
+| `--execute` | 정말 바꿈 — 빼면 미리 보기(dry-run)만 |
 
 나와야 할 화면 (예시)
 

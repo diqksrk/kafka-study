@@ -13,6 +13,13 @@ sudo dnf install -y java-21-amazon-corretto-headless     # 1분 안쪽
 java -version
 ```
 
+**명령 풀이** (이 단계에서 새로 볼 것)
+
+| 조각 | 뜻 |
+|---|---|
+| `sudo dnf install -y` | 관리자 권한으로 설치 · -y = 묻지 않고 |
+| `java-21-amazon-corretto-headless` | 아마존 자바 21 (화면 없는 서버용) |
+
 나와야 할 화면 (예시)
 
 ```text
@@ -35,6 +42,13 @@ OpenJDK 64-Bit Server VM Corretto-21.0.13.1.2 (build 21.0.13.1+2-LTS, mixed mode
 curl -fO https://dlcdn.apache.org/kafka/4.4.0/kafka_2.13-4.4.0.tgz     # 약 130MB · -f = 실패면 멈춤
 sha512sum kafka_2.13-4.4.0.tgz | cut -c1-16                            # 지문 앞 16글자
 ```
+
+**명령 풀이** (이 단계에서 새로 볼 것)
+
+| 조각 | 뜻 |
+|---|---|
+| `curl -fO <주소>` | 내려받기 · -O 원래 이름 · -f 실패면 멈춤 |
+| `sha512sum … \| cut -c1-16` | 파일 지문을 계산해 앞 16글자만 |
 
 나와야 할 화면 (예시)
 
@@ -59,6 +73,16 @@ echo 'export PATH=$PATH:$HOME/kafka/bin' >> ~/.bashrc && source ~/.bashrc
 ls ~/kafka; kafka-topics.sh --version
 ```
 
+**명령 풀이** (이 단계에서 새로 볼 것)
+
+| 조각 | 뜻 |
+|---|---|
+| `tar -xzf` | .tgz 묶음 풀기 |
+| `&&` | 앞 명령이 성공해야 뒤 명령을 |
+| `>> ~/.bashrc` | 파일 끝에 덧붙임 (> 는 덮어씀) |
+| `source ~/.bashrc` | 고친 설정을 지금 탭에 바로 적용 |
+| `kafka-topics.sh --version` | 카프카 판 확인 (PATH 가 잡혔나) |
+
 나와야 할 화면 (예시)
 
 ```text
@@ -80,6 +104,14 @@ sed -i 's|^log.dirs=.*|log.dirs=/home/ec2-user/kafka-data|' ~/kafka/config/serve
 grep -E '^(process.roles|node.id|listeners|advertised.listeners|log.dirs|num.partitions)=' \
   ~/kafka/config/server.properties
 ```
+
+**명령 풀이** (이 단계에서 새로 볼 것)
+
+| 조각 | 뜻 |
+|---|---|
+| `sed -i 's\|찾을\|바꿀\|'` | 파일 안 글자를 그 자리에서 바꿈 |
+| `grep -E '^(…)='` | 그 이름으로 시작하는 줄만 보기 |
+| `\` | 줄 끝 — 다음 줄로 이어지는 한 명령 |
 
 나와야 할 화면 (예시)
 
@@ -104,6 +136,15 @@ KAFKA_CLUSTER_ID=$(kafka-storage.sh random-uuid); echo $KAFKA_CLUSTER_ID
 kafka-storage.sh format --standalone -t $KAFKA_CLUSTER_ID -c ~/kafka/config/server.properties
 ```
 
+**명령 풀이** (이 단계에서 새로 볼 것)
+
+| 조각 | 뜻 |
+|---|---|
+| `KAFKA_CLUSTER_ID=$( … )` | 명령 결과를 변수에 담음 |
+| `kafka-storage.sh random-uuid` | 클러스터 ID 를 새로 만듦 |
+| `format --standalone` | 컨트롤러가 나 하나인 저장소로 포맷 |
+| `-t · -c` | 클러스터 ID · 설정 파일 |
+
 나와야 할 화면 (예시)
 
 ```text
@@ -125,6 +166,13 @@ kafka-server-start.sh -daemon ~/kafka/config/server.properties      # -daemon = 
 sleep 10; grep "Kafka Server started" ~/kafka/logs/server.log
 cat ~/kafka-data/meta.properties
 ```
+
+**명령 풀이** (이 단계에서 새로 볼 것)
+
+| 조각 | 뜻 |
+|---|---|
+| `sleep 10` | 10초 기다림 |
+| `cat 파일` | 파일 내용을 그대로 보기 |
 
 나와야 할 화면 (예시)
 

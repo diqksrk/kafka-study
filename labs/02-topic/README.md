@@ -21,6 +21,16 @@ kafka-topics.sh --bootstrap-server localhost:9092 --create --topic orders --part
 kafka-topics.sh --bootstrap-server localhost:9092 --describe --topic orders
 ```
 
+**명령 풀이** (이 단계에서 새로 볼 것)
+
+| 조각 | 뜻 |
+|---|---|
+| `kafka-topics.sh` | 토픽을 만들고 · 보고 · 바꾸는 도구 |
+| `--bootstrap-server localhost:9092` | 처음 물어볼 브로커 — 내 서버의 브로커 |
+| `--create · --describe` | 만들기 · 자세히 보기 |
+| `--topic orders` | 다룰 토픽 이름 |
+| `--partitions 3` | 파티션 수 |
+
 나와야 할 화면 (예시)
 
 ```text
@@ -43,6 +53,12 @@ Topic: orders  TopicId: LnKD…  PartitionCount: 3  ReplicationFactor: 1  Config
 ls ~/kafka-data
 ls ~/kafka-data/orders-0
 ```
+
+**명령 풀이** (이 단계에서 새로 볼 것)
+
+| 조각 | 뜻 |
+|---|---|
+| `ls ~/kafka-data` | 데이터 폴더 안 보기 (~ = 내 홈) |
 
 나와야 할 화면 (예시)
 
@@ -68,6 +84,12 @@ kafka
 study
 ```
 
+**명령 풀이** (이 단계에서 새로 볼 것)
+
+| 조각 | 뜻 |
+|---|---|
+| `kafka-console-producer.sh` | 한 줄 치면 레코드 하나를 보내는 도구 |
+
 나와야 할 화면 (예시)
 
 ```text
@@ -91,6 +113,15 @@ printf "print.partition=true\nprint.offset=true\nprint.key=true\n" > ~/show.prop
 kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic orders --from-beginning \
   --formatter-config ~/show.properties                # 다 보이면 Ctrl+C
 ```
+
+**명령 풀이** (이 단계에서 새로 볼 것)
+
+| 조각 | 뜻 |
+|---|---|
+| `printf "…\n…" > 파일` | 여러 줄을 파일로 저장 (> = 새로 씀) |
+| `kafka-console-consumer.sh` | 토픽을 읽어 화면에 찍는 도구 |
+| `--from-beginning` | 읽은 자리가 없으면 맨 처음부터 |
+| `--formatter-config ~/show.properties` | 보기 설정 — 파티션 · 오프셋 · 키도 찍음 |
 
 나와야 할 화면 (예시)
 
@@ -116,6 +147,13 @@ kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic orders --fro
   --formatter-config ~/show.properties --max-messages 3       # 세 건 읽고 저절로 끝
 ```
 
+**명령 풀이** (이 단계에서 새로 볼 것)
+
+| 조각 | 뜻 |
+|---|---|
+| `kafka-get-offsets.sh` | 파티션마다 끝 오프셋 (토픽:파티션:끝) |
+| `--max-messages 3` | 세 건 읽고 저절로 끝 |
+
 나와야 할 화면 (예시)
 
 ```text
@@ -138,6 +176,13 @@ for f in ~/kafka-data/orders-*/0*.log; do
   echo "== $f"; kafka-dump-log.sh --print-data-log --files $f | grep payload
 done
 ```
+
+**명령 풀이** (이 단계에서 새로 볼 것)
+
+| 조각 | 뜻 |
+|---|---|
+| `for … do … done` | 같은 명령을 여럿에 되풀이 |
+| `kafka-dump-log.sh --print-data-log --files` | 로그 파일 안의 레코드를 그대로 찍음 |
 
 나와야 할 화면 (예시)
 

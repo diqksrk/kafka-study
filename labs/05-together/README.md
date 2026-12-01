@@ -24,6 +24,15 @@ kafka-broker-api-versions.sh --bootstrap-server kafka-host:9092 | head -1    # �
 kafka-topics.sh --bootstrap-server localhost:9092 --create --topic study --partitions 6
 ```
 
+**명령 풀이** (이 단계에서 새로 볼 것)
+
+| 조각 | 뜻 |
+|---|---|
+| `PLAINTEXT://kafka-host:9092` | 클라이언트에게 알려 줄 주소 (advertised.listeners) |
+| `kafka-server-stop.sh` | 브로커 끄기 |
+| `while pgrep -f … ; do sleep 1; done` | 그 프로세스가 사라질 때까지 1초씩 기다림 |
+| `kafka-broker-api-versions.sh` | 브로커 판 정보 (첫 줄에 주소) |
+
 나와야 할 화면 (예시)
 
 ```text
@@ -44,6 +53,13 @@ Created topic study.
 kafka-console-consumer.sh --bootstrap-server kafka-host:9092 --topic study --group study-room \
   --formatter-config ~/show.properties --command-property client.id=$(hostname)       # 탭 ①
 ```
+
+**명령 풀이** (이 단계에서 새로 볼 것)
+
+| 조각 | 뜻 |
+|---|---|
+| `--bootstrap-server kafka-host:9092` | kafka-host 서버의 브로커로 — 다 같이 붙는 곳 |
+| `client.id=$(hostname)` | 내 서버 이름을 이름표로 ($( ) = 명령 결과) |
 
 나와야 할 화면 (예시)
 
@@ -66,6 +82,12 @@ for i in $(seq 1 60); do echo "k$i:msg-$i"; done | \
 kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group study-room
 ```
 
+**명령 풀이** (이 단계에서 새로 볼 것)
+
+| 조각 | 뜻 |
+|---|---|
+| `for i in $(seq 1 60)` | 1 ~ 60 으로 키:값 60 줄 만들기 |
+
 나와야 할 화면 (예시)
 
 ```text
@@ -80,6 +102,8 @@ study-room  study  5          8               8               0    user2-7d32…
 ```
 
 **확인** — 여섯 파티션이 사람 수만큼 나뉘고, 내 탭 ① 에는 내가 맡은 파티션의 레코드만 오면 됩니다.
+
+**막히면** — LAG 가 0 이 아니거나 줄 순서가 다르면 몇 초 뒤 다시 보기 — 아직 나눠 받는 중.
 
 ### ④ 한 사람이 나가면 (kafka-host 서버에서만 — 화면을 같이 봄)
 

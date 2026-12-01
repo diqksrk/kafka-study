@@ -21,6 +21,12 @@ seq 1 10 | kafka-console-producer.sh --bootstrap-server localhost:9092 --topic o
 kafka-get-offsets.sh --bootstrap-server localhost:9092 --topic orders
 ```
 
+**명령 풀이** (이 단계에서 새로 볼 것)
+
+| 조각 | 뜻 |
+|---|---|
+| `seq 1 10 \|` | 1 ~ 10 을 한 줄씩 만들어 넘김 |
+
 나와야 할 화면 (예시)
 
 ```text
@@ -40,10 +46,16 @@ orders:2:0
 printf "parse.key=true\nkey.separator=:\n" > ~/key.properties        # "키:값" 으로 읽게
 printf "kang:cart\nhan:cart\nkim:cart\nkang:pay\nhan:pay\nkim:pay\n" | \
   kafka-console-producer.sh --bootstrap-server localhost:9092 --topic orders \
-  --reader-config ~/key.properties
+  --reader-config ~/key.properties                    # 읽기 설정 — '키:값' 을 나눠 보냄
 kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic orders --from-beginning \
   --formatter-config ~/show.properties | grep -v null    # 키 있는 것만 · 다 보이면 Ctrl+C
 ```
+
+**명령 풀이** (이 단계에서 새로 볼 것)
+
+| 조각 | 뜻 |
+|---|---|
+| `--reader-config ~/key.properties` | 읽기 설정 — '키:값' 을 나눠 보냄 |
 
 나와야 할 화면 (예시)
 
@@ -71,6 +83,13 @@ printf "kang:1\nhan:1\nkim:1\n" | kafka-console-producer.sh --bootstrap-server l
 kafka-topics.sh --bootstrap-server localhost:9092 --alter --topic resize --partitions 4    # 3 → 4
 kafka-topics.sh --bootstrap-server localhost:9092 --describe --topic resize | head -1
 ```
+
+**명령 풀이** (이 단계에서 새로 볼 것)
+
+| 조각 | 뜻 |
+|---|---|
+| `--alter --partitions 4` | 파티션 수 바꾸기 (늘리기만 됨) |
+| `\| head -1` | 첫 줄만 |
 
 나와야 할 화면 (예시)
 
@@ -118,6 +137,15 @@ kafka-producer-perf-test.sh --topic spread --num-records 30000 --record-size 100
   --command-property bootstrap.servers=localhost:9092
 kafka-get-offsets.sh --bootstrap-server localhost:9092 --topic spread
 ```
+
+**명령 풀이** (이 단계에서 새로 볼 것)
+
+| 조각 | 뜻 |
+|---|---|
+| `kafka-producer-perf-test.sh` | 많이 보내 보는 성능 시험 도구 |
+| `--num-records · --record-size` | 몇 건 · 한 건 몇 바이트 |
+| `--throughput -1` | 속도 제한 없이 |
+| `--command-property bootstrap.servers=…` | 브로커 주소를 프로듀서 설정으로 줌 (--bootstrap-server 도 됨) |
 
 나와야 할 화면 (예시)
 

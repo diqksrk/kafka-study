@@ -2,6 +2,26 @@
 
 모두 내 서버 안에서 칩니다. `--bootstrap-server localhost:9092` 는 '내 서버의 브로커에게 묻는다' 는 뜻이고, 실습 5 에서만 `kafka-host:9092` 로 바뀝니다. 명령은 실습 1 ③ 에서 PATH 에 넣은 `~/kafka/bin` 에 있습니다.
 
+## 한 줄 풀어 읽기 — 실습 4 ① 의 명령
+
+```bash
+kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic orders --group g1 \
+  --formatter-config ~/show.properties --command-property client.id=tab1       # 탭 ①
+```
+
+| 조각 | 뜻 |
+|---|---|
+| `kafka-console-consumer.sh` | 카프카에 기본으로 들어 있는 도구로, 토픽의 레코드를 읽어 화면에 찍습니다 |
+| `--bootstrap-server localhost:9092` | 처음 물어볼 브로커 주소입니다. 내 서버에 떠 있는 브로커를 가리킵니다 |
+| `--topic orders` | orders 토픽에서 읽습니다 |
+| `--group g1` | 컨슈머 그룹 g1 에 들어갑니다. 같은 그룹의 컨슈머끼리 파티션을 나눠 맡고, 어디까지 읽었는지(오프셋)는 그룹 이름 g1 으로 브로커에 적힙니다 |
+| `--formatter-config ~/show.properties` | 출력 모양 설정 파일입니다. 실습 2 ④ 에서 만든 이 파일에는 `print.partition` · `print.offset` · `print.key` 가 true 라서, 값만이 아니라 `Partition:0 Offset:12 kang a` 처럼 파티션 · 오프셋 · 키가 같이 보입니다 |
+| `--command-property client.id=tab1` | 이 컨슈머에 tab1 이라는 이름표를 붙입니다. 옛 문서의 `--consumer-property` 와 같은 일을 하고, 4.4 에서는 `--consumer-property` 가 '없어질 예정(deprecated)' 입니다 |
+| `\` | 줄 끝에 두면 다음 줄로 이어지는 한 명령이라는 뜻입니다 |
+| `# 탭 ①` | 주석입니다. 셸은 무시하고, "터미널 탭 ① 에서 치세요" 라는 안내일 뿐입니다 |
+
+옵션의 뜻은 카프카 4.4.0 의 `--help` 에 있습니다 — 예: `kafka-console-consumer.sh --help`. 실습 단계마다 처음 나오는 조각의 풀이는 [HANDS_ON_1.md](../HANDS_ON_1.md) 의 각 단계 명령 아래 표에 있습니다.
+
 ## 브로커
 
 ```bash

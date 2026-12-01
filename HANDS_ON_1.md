@@ -38,6 +38,17 @@ chmod 600 ~/kafka-study/key.pem                     # 키 파일은 나만 읽�
 ssh -F $HOME/kafka-study/ssh_config kafka           # 내 서버로 들어감
 ```
 
+**명령 풀이** (이 단계에서 새로 볼 것)
+
+| 조각 | 뜻 |
+|---|---|
+| `Expand-Archive … -DestinationPath $HOME` | 받은 zip 을 내 홈 폴더에 풀기 |
+| `ssh -F <파일> kafka` | 접속 설정 파일을 읽어 그 안의 kafka(내 서버)로 |
+| `icacls … /grant:r` | 키 파일을 나만 읽게 (too open 일 때만) |
+| `#` | 주석 — 셸은 무시하는 안내 글 |
+| `unzip -o … -d ~` | 받은 zip 을 홈에 풀기 (-o = 덮어쓰기) |
+| `chmod 600` | 키 파일을 나만 읽고 쓰게 |
+
 나와야 할 화면 (예시)
 
 ```text
@@ -61,6 +72,14 @@ nproc; free -h | head -2                            # CPU 수 · 메모리
 getent hosts kafka-host                             # 실습 5 에서 다 같이 붙을 서버
 java -version                                       # 아직 없음 — 실습 1 에서 깖
 ```
+
+**명령 풀이** (이 단계에서 새로 볼 것)
+
+| 조각 | 뜻 |
+|---|---|
+| `getent hosts kafka-host` | 이 이름이 어느 IP 인지 (/etc/hosts) |
+| `;` | 한 줄에 명령 여럿을 차례로 |
+| `\|` | 앞 명령의 출력을 뒤 명령으로 넘김 |
 
 나와야 할 화면 (예시)
 
@@ -99,6 +118,13 @@ sudo dnf install -y java-21-amazon-corretto-headless     # 1분 안쪽
 java -version
 ```
 
+**명령 풀이** (이 단계에서 새로 볼 것)
+
+| 조각 | 뜻 |
+|---|---|
+| `sudo dnf install -y` | 관리자 권한으로 설치 · -y = 묻지 않고 |
+| `java-21-amazon-corretto-headless` | 아마존 자바 21 (화면 없는 서버용) |
+
 나와야 할 화면 (예시)
 
 ```text
@@ -121,6 +147,13 @@ OpenJDK 64-Bit Server VM Corretto-21.0.13.1.2 (build 21.0.13.1+2-LTS, mixed mode
 curl -fO https://dlcdn.apache.org/kafka/4.4.0/kafka_2.13-4.4.0.tgz     # 약 130MB · -f = 실패면 멈춤
 sha512sum kafka_2.13-4.4.0.tgz | cut -c1-16                            # 지문 앞 16글자
 ```
+
+**명령 풀이** (이 단계에서 새로 볼 것)
+
+| 조각 | 뜻 |
+|---|---|
+| `curl -fO <주소>` | 내려받기 · -O 원래 이름 · -f 실패면 멈춤 |
+| `sha512sum … \| cut -c1-16` | 파일 지문을 계산해 앞 16글자만 |
 
 나와야 할 화면 (예시)
 
@@ -145,6 +178,16 @@ echo 'export PATH=$PATH:$HOME/kafka/bin' >> ~/.bashrc && source ~/.bashrc
 ls ~/kafka; kafka-topics.sh --version
 ```
 
+**명령 풀이** (이 단계에서 새로 볼 것)
+
+| 조각 | 뜻 |
+|---|---|
+| `tar -xzf` | .tgz 묶음 풀기 |
+| `&&` | 앞 명령이 성공해야 뒤 명령을 |
+| `>> ~/.bashrc` | 파일 끝에 덧붙임 (> 는 덮어씀) |
+| `source ~/.bashrc` | 고친 설정을 지금 탭에 바로 적용 |
+| `kafka-topics.sh --version` | 카프카 판 확인 (PATH 가 잡혔나) |
+
 나와야 할 화면 (예시)
 
 ```text
@@ -166,6 +209,14 @@ sed -i 's|^log.dirs=.*|log.dirs=/home/ec2-user/kafka-data|' ~/kafka/config/serve
 grep -E '^(process.roles|node.id|listeners|advertised.listeners|log.dirs|num.partitions)=' \
   ~/kafka/config/server.properties
 ```
+
+**명령 풀이** (이 단계에서 새로 볼 것)
+
+| 조각 | 뜻 |
+|---|---|
+| `sed -i 's\|찾을\|바꿀\|'` | 파일 안 글자를 그 자리에서 바꿈 |
+| `grep -E '^(…)='` | 그 이름으로 시작하는 줄만 보기 |
+| `\` | 줄 끝 — 다음 줄로 이어지는 한 명령 |
 
 나와야 할 화면 (예시)
 
@@ -190,6 +241,15 @@ KAFKA_CLUSTER_ID=$(kafka-storage.sh random-uuid); echo $KAFKA_CLUSTER_ID
 kafka-storage.sh format --standalone -t $KAFKA_CLUSTER_ID -c ~/kafka/config/server.properties
 ```
 
+**명령 풀이** (이 단계에서 새로 볼 것)
+
+| 조각 | 뜻 |
+|---|---|
+| `KAFKA_CLUSTER_ID=$( … )` | 명령 결과를 변수에 담음 |
+| `kafka-storage.sh random-uuid` | 클러스터 ID 를 새로 만듦 |
+| `format --standalone` | 컨트롤러가 나 하나인 저장소로 포맷 |
+| `-t · -c` | 클러스터 ID · 설정 파일 |
+
 나와야 할 화면 (예시)
 
 ```text
@@ -211,6 +271,13 @@ kafka-server-start.sh -daemon ~/kafka/config/server.properties      # -daemon = 
 sleep 10; grep "Kafka Server started" ~/kafka/logs/server.log
 cat ~/kafka-data/meta.properties
 ```
+
+**명령 풀이** (이 단계에서 새로 볼 것)
+
+| 조각 | 뜻 |
+|---|---|
+| `sleep 10` | 10초 기다림 |
+| `cat 파일` | 파일 내용을 그대로 보기 |
 
 나와야 할 화면 (예시)
 
@@ -244,6 +311,16 @@ kafka-topics.sh --bootstrap-server localhost:9092 --create --topic orders --part
 kafka-topics.sh --bootstrap-server localhost:9092 --describe --topic orders
 ```
 
+**명령 풀이** (이 단계에서 새로 볼 것)
+
+| 조각 | 뜻 |
+|---|---|
+| `kafka-topics.sh` | 토픽을 만들고 · 보고 · 바꾸는 도구 |
+| `--bootstrap-server localhost:9092` | 처음 물어볼 브로커 — 내 서버의 브로커 |
+| `--create · --describe` | 만들기 · 자세히 보기 |
+| `--topic orders` | 다룰 토픽 이름 |
+| `--partitions 3` | 파티션 수 |
+
 나와야 할 화면 (예시)
 
 ```text
@@ -266,6 +343,12 @@ Topic: orders  TopicId: LnKD…  PartitionCount: 3  ReplicationFactor: 1  Config
 ls ~/kafka-data
 ls ~/kafka-data/orders-0
 ```
+
+**명령 풀이** (이 단계에서 새로 볼 것)
+
+| 조각 | 뜻 |
+|---|---|
+| `ls ~/kafka-data` | 데이터 폴더 안 보기 (~ = 내 홈) |
 
 나와야 할 화면 (예시)
 
@@ -291,6 +374,12 @@ kafka
 study
 ```
 
+**명령 풀이** (이 단계에서 새로 볼 것)
+
+| 조각 | 뜻 |
+|---|---|
+| `kafka-console-producer.sh` | 한 줄 치면 레코드 하나를 보내는 도구 |
+
 나와야 할 화면 (예시)
 
 ```text
@@ -314,6 +403,15 @@ printf "print.partition=true\nprint.offset=true\nprint.key=true\n" > ~/show.prop
 kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic orders --from-beginning \
   --formatter-config ~/show.properties                # 다 보이면 Ctrl+C
 ```
+
+**명령 풀이** (이 단계에서 새로 볼 것)
+
+| 조각 | 뜻 |
+|---|---|
+| `printf "…\n…" > 파일` | 여러 줄을 파일로 저장 (> = 새로 씀) |
+| `kafka-console-consumer.sh` | 토픽을 읽어 화면에 찍는 도구 |
+| `--from-beginning` | 읽은 자리가 없으면 맨 처음부터 |
+| `--formatter-config ~/show.properties` | 보기 설정 — 파티션 · 오프셋 · 키도 찍음 |
 
 나와야 할 화면 (예시)
 
@@ -339,6 +437,13 @@ kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic orders --fro
   --formatter-config ~/show.properties --max-messages 3       # 세 건 읽고 저절로 끝
 ```
 
+**명령 풀이** (이 단계에서 새로 볼 것)
+
+| 조각 | 뜻 |
+|---|---|
+| `kafka-get-offsets.sh` | 파티션마다 끝 오프셋 (토픽:파티션:끝) |
+| `--max-messages 3` | 세 건 읽고 저절로 끝 |
+
 나와야 할 화면 (예시)
 
 ```text
@@ -361,6 +466,13 @@ for f in ~/kafka-data/orders-*/0*.log; do
   echo "== $f"; kafka-dump-log.sh --print-data-log --files $f | grep payload
 done
 ```
+
+**명령 풀이** (이 단계에서 새로 볼 것)
+
+| 조각 | 뜻 |
+|---|---|
+| `for … do … done` | 같은 명령을 여럿에 되풀이 |
+| `kafka-dump-log.sh --print-data-log --files` | 로그 파일 안의 레코드를 그대로 찍음 |
 
 나와야 할 화면 (예시)
 
@@ -392,6 +504,12 @@ seq 1 10 | kafka-console-producer.sh --bootstrap-server localhost:9092 --topic o
 kafka-get-offsets.sh --bootstrap-server localhost:9092 --topic orders
 ```
 
+**명령 풀이** (이 단계에서 새로 볼 것)
+
+| 조각 | 뜻 |
+|---|---|
+| `seq 1 10 \|` | 1 ~ 10 을 한 줄씩 만들어 넘김 |
+
 나와야 할 화면 (예시)
 
 ```text
@@ -411,10 +529,16 @@ orders:2:0
 printf "parse.key=true\nkey.separator=:\n" > ~/key.properties        # "키:값" 으로 읽게
 printf "kang:cart\nhan:cart\nkim:cart\nkang:pay\nhan:pay\nkim:pay\n" | \
   kafka-console-producer.sh --bootstrap-server localhost:9092 --topic orders \
-  --reader-config ~/key.properties
+  --reader-config ~/key.properties                    # 읽기 설정 — '키:값' 을 나눠 보냄
 kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic orders --from-beginning \
   --formatter-config ~/show.properties | grep -v null    # 키 있는 것만 · 다 보이면 Ctrl+C
 ```
+
+**명령 풀이** (이 단계에서 새로 볼 것)
+
+| 조각 | 뜻 |
+|---|---|
+| `--reader-config ~/key.properties` | 읽기 설정 — '키:값' 을 나눠 보냄 |
 
 나와야 할 화면 (예시)
 
@@ -442,6 +566,13 @@ printf "kang:1\nhan:1\nkim:1\n" | kafka-console-producer.sh --bootstrap-server l
 kafka-topics.sh --bootstrap-server localhost:9092 --alter --topic resize --partitions 4    # 3 → 4
 kafka-topics.sh --bootstrap-server localhost:9092 --describe --topic resize | head -1
 ```
+
+**명령 풀이** (이 단계에서 새로 볼 것)
+
+| 조각 | 뜻 |
+|---|---|
+| `--alter --partitions 4` | 파티션 수 바꾸기 (늘리기만 됨) |
+| `\| head -1` | 첫 줄만 |
 
 나와야 할 화면 (예시)
 
@@ -490,6 +621,15 @@ kafka-producer-perf-test.sh --topic spread --num-records 30000 --record-size 100
 kafka-get-offsets.sh --bootstrap-server localhost:9092 --topic spread
 ```
 
+**명령 풀이** (이 단계에서 새로 볼 것)
+
+| 조각 | 뜻 |
+|---|---|
+| `kafka-producer-perf-test.sh` | 많이 보내 보는 성능 시험 도구 |
+| `--num-records · --record-size` | 몇 건 · 한 건 몇 바이트 |
+| `--throughput -1` | 속도 제한 없이 |
+| `--command-property bootstrap.servers=…` | 브로커 주소를 프로듀서 설정으로 줌 (--bootstrap-server 도 됨) |
+
 나와야 할 화면 (예시)
 
 ```text
@@ -520,8 +660,16 @@ kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic orders --gro
 kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic orders --group g1 \
   --formatter-config ~/show.properties --command-property client.id=tab2       # 탭 ②
 
-kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group g1                  # 탭 ③
+kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group g1   # 탭 ③ · 그룹 보기
 ```
+
+**명령 풀이** (이 단계에서 새로 볼 것)
+
+| 조각 | 뜻 |
+|---|---|
+| `--group g1` | 컨슈머 그룹 g1 로 — 파티션을 나눠 맡음 |
+| `--command-property client.id=tab1` | 이 컨슈머에 붙이는 이름표 |
+| `kafka-consumer-groups.sh --describe` | 그룹이 어디까지 읽었나 · 랙 · 누가 맡았나 |
 
 나와야 할 화면 (예시)
 
@@ -587,6 +735,12 @@ kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic orders --gro
   --formatter-config ~/show.properties                                      # 탭 ②
 ```
 
+**명령 풀이** (이 단계에서 새로 볼 것)
+
+| 조각 | 뜻 |
+|---|---|
+| `--group g2 --from-beginning` | 커밋이 없는 새 그룹이라 처음부터 |
+
 나와야 할 화면 (예시)
 
 ```text
@@ -632,6 +786,13 @@ kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic orders --gro
   --formatter-config ~/show.properties                     # 탭 ① · 다 보이면 Ctrl+C
 ```
 
+**명령 풀이** (이 단계에서 새로 볼 것)
+
+| 조각 | 뜻 |
+|---|---|
+| `--reset-offsets --to-earliest` | 그룹의 읽은 자리를 맨 앞으로 |
+| `--execute` | 정말 바꿈 — 빼면 미리 보기(dry-run)만 |
+
 나와야 할 화면 (예시)
 
 ```text
@@ -664,6 +825,15 @@ kafka-broker-api-versions.sh --bootstrap-server kafka-host:9092 | head -1    # �
 kafka-topics.sh --bootstrap-server localhost:9092 --create --topic study --partitions 6
 ```
 
+**명령 풀이** (이 단계에서 새로 볼 것)
+
+| 조각 | 뜻 |
+|---|---|
+| `PLAINTEXT://kafka-host:9092` | 클라이언트에게 알려 줄 주소 (advertised.listeners) |
+| `kafka-server-stop.sh` | 브로커 끄기 |
+| `while pgrep -f … ; do sleep 1; done` | 그 프로세스가 사라질 때까지 1초씩 기다림 |
+| `kafka-broker-api-versions.sh` | 브로커 판 정보 (첫 줄에 주소) |
+
 나와야 할 화면 (예시)
 
 ```text
@@ -684,6 +854,13 @@ Created topic study.
 kafka-console-consumer.sh --bootstrap-server kafka-host:9092 --topic study --group study-room \
   --formatter-config ~/show.properties --command-property client.id=$(hostname)       # 탭 ①
 ```
+
+**명령 풀이** (이 단계에서 새로 볼 것)
+
+| 조각 | 뜻 |
+|---|---|
+| `--bootstrap-server kafka-host:9092` | kafka-host 서버의 브로커로 — 다 같이 붙는 곳 |
+| `client.id=$(hostname)` | 내 서버 이름을 이름표로 ($( ) = 명령 결과) |
 
 나와야 할 화면 (예시)
 
@@ -706,6 +883,12 @@ for i in $(seq 1 60); do echo "k$i:msg-$i"; done | \
 kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group study-room
 ```
 
+**명령 풀이** (이 단계에서 새로 볼 것)
+
+| 조각 | 뜻 |
+|---|---|
+| `for i in $(seq 1 60)` | 1 ~ 60 으로 키:값 60 줄 만들기 |
+
 나와야 할 화면 (예시)
 
 ```text
@@ -720,6 +903,8 @@ study-room  study  5          8               8               0    user2-7d32…
 ```
 
 **확인** — 여섯 파티션이 사람 수만큼 나뉘고, 내 탭 ① 에는 내가 맡은 파티션의 레코드만 오면 됩니다.
+
+**막히면** — LAG 가 0 이 아니거나 줄 순서가 다르면 몇 초 뒤 다시 보기 — 아직 나눠 받는 중.
 
 ### ④ 한 사람이 나가면 (kafka-host 서버에서만 — 화면을 같이 봄)
 
