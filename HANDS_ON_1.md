@@ -49,6 +49,14 @@ ssh -F $HOME/kafka-study/ssh_config kafka           # 내 서버로 들어감
 | `unzip -o … -d ~` | 받은 zip 을 홈에 풀기 (-o = 덮어쓰기) |
 | `chmod 600` | 키 파일을 나만 읽고 쓰게 |
 
+**왜 이렇게 치나**
+
+- **홈($HOME)에 푸는 이유** — 명령이 모두 `$HOME\kafka-study\…` 경로를 씁니다. 다른 곳에 풀면 ssh 가 설정 파일과 키를 못 찾습니다.
+- **ssh -F 로 들어가는 이유** — 내 서버의 주소 · 사용자(ec2-user) · 키 파일이 `ssh_config` 에 적혀 있어서, `kafka` 라는 이름 하나로 들어갑니다. 주소를 손으로 칠 일이 없습니다.
+- **icacls 는 too open 일 때만** — ssh 는 남도 읽을 수 있는 키 파일을 위험하다고 보고 쓰지 않습니다. 그 말이 나올 때만 권한을 '나만 읽기' 로 줄입니다.
+- **chmod 600 을 먼저 하는 이유** — 압축에서 풀린 키 파일은 남도 읽을 수 있는 권한이라 ssh 가 UNPROTECTED 라며 거절합니다. 600 = 나만 읽고 쓰기.
+- **unzip 의 -o** — 같은 이름의 파일이 있으면 묻지 않고 덮어씁니다. 두 번 풀어도 중간에 멈추지 않습니다.
+
 나와야 할 화면 (예시)
 
 ```text
@@ -81,6 +89,12 @@ java -version                                       # 아직 없음 — 실습 1
 | `;` | 한 줄에 명령 여럿을 차례로 |
 | `\|` | 앞 명령의 출력을 뒤 명령으로 넘김 |
 
+**왜 이렇게 치나**
+
+- **kafka-host 를 미리 보는 이유** — 실습 5 에서 모두가 이 이름으로 한 서버에 붙습니다. 이름은 서버마다 `/etc/hosts` 에 적어 두었고, 여기서 주소가 안 나오면 실습 5 에서 못 붙습니다.
+- **java 가 없는 게 정상** — 빈 서버에서 시작해 실습 1 에서 직접 깝니다. 카프카 브로커는 자바 프로그램이라 자바부터 있어야 합니다.
+- **; 와 | 의 차이** — `;` 는 앞 명령이 끝나면(실패해도) 다음 명령을 칩니다. `|` 는 앞 명령의 출력을 뒤 명령에 넘깁니다 — `free -h | head -2` 는 첫 두 줄만.
+
 나와야 할 화면 (예시)
 
 ```text
@@ -101,7 +115,7 @@ Mem:           3.7Gi       …
 - 켜 둔 프로듀서 · 컨슈머는 `Ctrl+C` 로 끕니다. 프롬프트가 다시 보이면 꺼진 것입니다.
 - 콘솔 컨슈머를 켤 때마다 맨 위에 `The consumer rebalance protocol (KIP-848) is production-ready! …` 한 줄이 나옵니다. 새 기능 안내문이라 그대로 두면 됩니다.
 
-**읽는 법** — 단계마다 **할 일 → 명령 → 나와야 할 화면 → 확인** 순서입니다. 나와야 할 화면은 예시라서 오프셋 · ID · 시각 · 파티션 번호(키가 없는 레코드)는 사람마다 다릅니다.
+**읽는 법** — 단계마다 **할 일 → 명령 → 나와야 할 화면 → 확인** 순서입니다. 명령 바로 아래 **명령 풀이**(조각마다 뜻)와 **왜 이렇게 치나**(이렇게 치는 이유 · 빼거나 바꾸면 생기는 일)가 있습니다. 실습 6 은 원인을 직접 찾는 실습이라 둘 다 싣지 않습니다. 나와야 할 화면은 예시라서 오프셋 · ID · 시각 · 파티션 번호(키가 없는 레코드)는 사람마다 다릅니다.
 
 ---
 
@@ -124,6 +138,12 @@ java -version
 |---|---|
 | `sudo dnf install -y` | 관리자 권한으로 설치 · -y = 묻지 않고 |
 | `java-21-amazon-corretto-headless` | 아마존 자바 21 (화면 없는 서버용) |
+
+**왜 이렇게 치나**
+
+- **자바부터 까는 이유** — 카프카 브로커는 자바 프로그램입니다. 4.x 브로커는 자바 17 이상에서만 뜹니다 — 오늘은 21.
+- **headless 를 고른 이유** — 화면(GUI) 부품을 뺀 판이라 더 작습니다. 서버에는 화면이 없으니 이것으로 충분합니다.
+- **-y 를 붙이는 이유** — 빼면 '설치할까요? [y/N]' 에서 멈추고 기다립니다.
 
 나와야 할 화면 (예시)
 
@@ -154,6 +174,12 @@ sha512sum kafka_2.13-4.4.0.tgz | cut -c1-16                            # 지문 
 |---|---|
 | `curl -fO <주소>` | 내려받기 · -O 원래 이름 · -f 실패면 멈춤 |
 | `sha512sum … \| cut -c1-16` | 파일 지문을 계산해 앞 16글자만 |
+
+**왜 이렇게 치나**
+
+- **-f 를 붙이는 이유** — 빼면 주소가 틀려 404 가 나도 그 에러 페이지를 파일로 저장하고 성공처럼 끝납니다. 그러면 ③ 의 tar 에서야 엉뚱한 에러가 납니다.
+- **지문(sha512)을 보는 이유** — 받은 파일이 공식 파일과 한 바이트도 다르지 않은지 봅니다. 한 바이트만 달라도 지문이 통째로 달라지니 앞 16글자만 맞춰 봐도 됩니다.
+- **주소가 바뀌는 때** — dlcdn.apache.org 에는 지금 판만 있습니다. 새 판이 나오면 옛 판은 archive.apache.org 로 옮겨집니다(아래 '막히면').
 
 나와야 할 화면 (예시)
 
@@ -188,6 +214,13 @@ ls ~/kafka; kafka-topics.sh --version
 | `source ~/.bashrc` | 고친 설정을 지금 탭에 바로 적용 |
 | `kafka-topics.sh --version` | 카프카 판 확인 (PATH 가 잡혔나) |
 
+**왜 이렇게 치나**
+
+- **tar -xzf 읽기** — x 풀기 · z gzip 으로 눌린 것 · f 다음에 오는 파일. .tgz 는 tar 로 묶고 gzip 으로 누른 파일입니다.
+- **~/kafka 로 옮기는 이유** — 판 번호가 든 긴 폴더 이름 대신 짧은 경로로 — 뒤의 명령이 모두 `~/kafka/…` 를 씁니다.
+- **PATH 에 넣는 이유** — 안 넣으면 매번 `~/kafka/bin/kafka-topics.sh` 처럼 전체 경로를 쳐야 합니다. `~/.bashrc` 에 적어 두면 새 탭도 열 때 읽고, 지금 탭은 `source` 로 바로 읽힙니다.
+- **작은따옴표 · >> 인 이유** — 작은따옴표라 `$PATH` 가 지금 풀리지 않고 글자 그대로 파일에 들어갑니다. `>>` 대신 `>` 를 쓰면 .bashrc 가 그 한 줄로 덮어써집니다.
+
 나와야 할 화면 (예시)
 
 ```text
@@ -217,6 +250,13 @@ grep -E '^(process.roles|node.id|listeners|advertised.listeners|log.dirs|num.par
 | `sed -i 's\|찾을\|바꿀\|'` | 파일 안 글자를 그 자리에서 바꿈 |
 | `grep -E '^(…)='` | 그 이름으로 시작하는 줄만 보기 |
 | `\` | 줄 끝 — 다음 줄로 이어지는 한 명령 |
+
+**왜 이렇게 치나**
+
+- **log.dirs 를 바꾸는 이유** — 배포본 기본값 `/tmp/kraft-combined-logs` 는 임시 폴더라 재부팅 때 지워질 수 있습니다. 홈 아래 `/home/ec2-user/kafka-data` 로 옮겨 둡니다.
+- **sed 한 줄 읽기** — `-i` 는 파일을 그 자리에서 고칩니다(빼면 바뀐 내용을 화면에만 찍음). `^log.dirs=.*` 는 log.dirs= 로 시작하는 줄 전체. 구분자로 `/` 대신 `|` 를 쓴 것은 바꿀 값에 `/` 가 있어서입니다.
+- **켜기 전에 고치는 이유** — 브로커는 켤 때 이 파일을 한 번 읽습니다. ⑥ 에서 켜기 전에 고쳐 두어야 그대로 뜹니다.
+- **grep 으로 여섯 줄만** — 설정 파일은 대부분 주석(#)입니다. 오늘 쓰는 여섯 줄만 골라 봅니다.
 
 나와야 할 화면 (예시)
 
@@ -250,6 +290,12 @@ kafka-storage.sh format --standalone -t $KAFKA_CLUSTER_ID -c ~/kafka/config/serv
 | `format --standalone` | 컨트롤러가 나 하나인 저장소로 포맷 |
 | `-t · -c` | 클러스터 ID · 설정 파일 |
 
+**왜 이렇게 치나**
+
+- **포맷부터 하는 이유** — 브로커는 포맷 안 된 데이터 폴더로는 뜨지 않습니다. 포맷이 폴더에 클러스터 ID 와 node.id 를 새겨 둡니다(`meta.properties` — ⑥ 에서 봄).
+- **ID 를 변수에 담는 이유** — 화면으로 보고(echo) 포맷에도 그대로 넘기려고 담습니다. 변수는 그 탭에만 있어서 두 줄을 같은 탭에서 칩니다.
+- **--standalone** — 컨트롤러가 나 하나라는 뜻입니다. 이 서버 하나가 브로커 · 컨트롤러를 다 합니다(④ 의 process.roles).
+
 나와야 할 화면 (예시)
 
 ```text
@@ -278,6 +324,12 @@ cat ~/kafka-data/meta.properties
 |---|---|
 | `sleep 10` | 10초 기다림 |
 | `cat 파일` | 파일 내용을 그대로 보기 |
+
+**왜 이렇게 치나**
+
+- **-daemon 을 붙이는 이유** — 빼면 이 탭이 브로커 로그로 꽉 차서 다른 명령을 칠 수 없고, Ctrl+C 를 누르거나 탭을 닫으면 브로커도 꺼집니다. -daemon 은 뒤에서 켜고 프롬프트를 바로 돌려줍니다.
+- **sleep 10 뒤 grep 하는 이유** — 뜨는 데 몇 초 걸립니다. 로그 `~/kafka/logs/server.log` 는 수백 줄이라 '떴다' 는 한 줄만 찾습니다.
+- **meta.properties 를 보는 이유** — ⑤ 에서 만든 클러스터 ID 가 데이터 폴더에 새겨졌는지 봅니다. cluster.id 가 ⑤ 의 ID 와 같으면 됩니다.
 
 나와야 할 화면 (예시)
 
@@ -321,6 +373,12 @@ kafka-topics.sh --bootstrap-server localhost:9092 --describe --topic orders
 | `--topic orders` | 다룰 토픽 이름 |
 | `--partitions 3` | 파티션 수 |
 
+**왜 이렇게 치나**
+
+- **--bootstrap-server 가 늘 붙는 이유** — 카프카 도구는 파일을 직접 고치지 않고 브로커에게 부탁합니다. 그래서 어느 브로커에 물을지 적고, 브로커가 켜져 있어야 합니다.
+- **--partitions 3 을 적는 이유** — 안 적으면 실습 1 ④ 에서 본 `num.partitions=1` 이라 파티션 하나짜리가 됩니다.
+- **만들고 바로 --describe** — 말한 대로(파티션 3) 됐는지, 파티션마다 누가(Leader) 맡았는지 봅니다. 브로커가 하나라 셋 다 1 번입니다.
+
 나와야 할 화면 (예시)
 
 ```text
@@ -349,6 +407,11 @@ ls ~/kafka-data/orders-0
 | 조각 | 뜻 |
 |---|---|
 | `ls ~/kafka-data` | 데이터 폴더 안 보기 (~ = 내 홈) |
+
+**왜 이렇게 치나**
+
+- **디스크를 직접 보는 이유** — 파티션은 그림 속 말이 아니라 실제 폴더입니다 — 이름은 '토픽-번호'. 실습 1 ④ 에서 log.dirs 로 정한 곳에 생깁니다.
+- **.log 옆의 파일들** — `.index` · `.timeindex` 는 오프셋 · 시각으로 .log 안 자리를 빨리 찾는 색인입니다. 파일 이름의 0000… 은 그 파일의 첫 오프셋입니다.
 
 나와야 할 화면 (예시)
 
@@ -379,6 +442,12 @@ study
 | 조각 | 뜻 |
 |---|---|
 | `kafka-console-producer.sh` | 한 줄 치면 레코드 하나를 보내는 도구 |
+
+**왜 이렇게 치나**
+
+- **> 뒤 한 줄 = 레코드 하나** — 콘솔 프로듀서는 친 줄을 하나씩 레코드로 보냅니다. 키 없이 값만 갑니다.
+- **Ctrl+C 로 끝내는 이유** — 프로듀서는 칠 줄을 계속 기다립니다. Ctrl+C 는 프로듀서만 끝낼 뿐, 보낸 레코드는 브로커에 남습니다.
+- **세 줄에 # 을 안 붙이는 이유** — > 안은 셸이 아니라 프로듀서라서 `#` 도 글자로 보냅니다.
 
 나와야 할 화면 (예시)
 
@@ -413,6 +482,13 @@ kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic orders --fro
 | `--from-beginning` | 읽은 자리가 없으면 맨 처음부터 |
 | `--formatter-config ~/show.properties` | 보기 설정 — 파티션 · 오프셋 · 키도 찍음 |
 
+**왜 이렇게 치나**
+
+- **보기 설정 파일을 만드는 이유** — 콘솔 컨슈머는 기본으로 값만 찍습니다. 파티션 · 오프셋 · 키를 같이 봐야 어디에 몇 번으로 들어갔는지 압니다. 파일로 두면 뒤 실습에서 계속 씁니다.
+- **printf 를 쓰는 이유** — `\n` 을 줄바꿈으로 바꿔 세 줄짜리 파일을 만듭니다. bash 의 echo 는 `\n` 을 글자 그대로 씁니다.
+- **--from-beginning 을 주는 이유** — 안 주면 '켜진 순간의 끝부터' 읽어서, 이미 보낸 세 줄이 안 나옵니다.
+- **끝나지 않는 이유** — 컨슈머는 새 레코드를 계속 기다립니다. 다 봤으면 Ctrl+C.
+
 나와야 할 화면 (예시)
 
 ```text
@@ -444,6 +520,12 @@ kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic orders --fro
 | `kafka-get-offsets.sh` | 파티션마다 끝 오프셋 (토픽:파티션:끝) |
 | `--max-messages 3` | 세 건 읽고 저절로 끝 |
 
+**왜 이렇게 치나**
+
+- **끝 오프셋이 3 인 이유** — 끝 오프셋은 '다음에 붙을 번호' 입니다. 0 · 1 · 2 가 찼으니 3.
+- **한 번 더 읽는 이유** — 읽어도 지워지지 않는다는 것을 봅니다. 카프카는 읽은 것이 아니라 보관 기간(기본 7일)이 지난 것을 지웁니다.
+- **--max-messages 3** — 세 건 읽으면 저절로 끝나서 Ctrl+C 가 필요 없습니다.
+
 나와야 할 화면 (예시)
 
 ```text
@@ -473,6 +555,12 @@ done
 |---|---|
 | `for … do … done` | 같은 명령을 여럿에 되풀이 |
 | `kafka-dump-log.sh --print-data-log --files` | 로그 파일 안의 레코드를 그대로 찍음 |
+
+**왜 이렇게 치나**
+
+- **for 로 도는 이유** — 파티션 폴더가 셋이라 .log 파일 셋을 한 번에 봅니다. `$f` 에 파일 이름이 하나씩 들어갑니다.
+- **kafka-dump-log 를 쓰는 이유** — 브로커를 거치지 않고 .log 파일을 직접 읽어 찍습니다 — 보낸 글자가 정말 디스크에 있다는 것을 봅니다.
+- **| grep payload** — 레코드 줄만 남깁니다. 나머지는 묶음(배치)의 머리 줄입니다.
 
 나와야 할 화면 (예시)
 
@@ -510,6 +598,11 @@ kafka-get-offsets.sh --bootstrap-server localhost:9092 --topic orders
 |---|---|
 | `seq 1 10 \|` | 1 ~ 10 을 한 줄씩 만들어 넘김 |
 
+**왜 이렇게 치나**
+
+- **seq 를 파이프로 넘기는 이유** — 열 줄을 손으로 치는 대신 `seq 1 10` 이 만든 줄을 프로듀서에 넘깁니다. 줄이 끝나면 프로듀서도 저절로 끝납니다.
+- **한 파티션에 몰리는 이유** — 키가 없으면 16KB(batch.size)를 보낼 때까지 한 파티션에 붙어 있다가 다른 파티션으로 옮깁니다. 열 줄은 16KB 가 안 됩니다.
+
 나와야 할 화면 (예시)
 
 ```text
@@ -539,6 +632,12 @@ kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic orders --fro
 | 조각 | 뜻 |
 |---|---|
 | `--reader-config ~/key.properties` | 읽기 설정 — '키:값' 을 나눠 보냄 |
+
+**왜 이렇게 치나**
+
+- **key.properties 를 만드는 이유** — `parse.key=true` · `key.separator=:` 가 있어야 한 줄을 ':' 앞(키)과 뒤(값)로 나눕니다. 없으면 kang:cart 전체가 값이고 키는 null.
+- **같은 키가 같은 파티션인 이유** — 파티션 = 키의 해시를 파티션 수로 나눈 나머지. 계산이라 누가 해도 kang 은 0 입니다.
+- **| grep -v null** — ① 에서 키 없이 보낸 줄(키 null)을 빼고 키 있는 것만 봅니다.
 
 나와야 할 화면 (예시)
 
@@ -574,6 +673,12 @@ kafka-topics.sh --bootstrap-server localhost:9092 --describe --topic resize | he
 | `--alter --partitions 4` | 파티션 수 바꾸기 (늘리기만 됨) |
 | `\| head -1` | 첫 줄만 |
 
+**왜 이렇게 치나**
+
+- **새 토픽 resize 를 쓰는 이유** — 늘리기 전 · 뒤를 깨끗이 비교하려고 빈 토픽에서 합니다. orders 는 실습 4 에서 그대로 씁니다.
+- **--alter --partitions 4** — 파티션 수를 바꿉니다. 늘리기만 됩니다(④ 에서 줄여 봄).
+- **| head -1** — `--describe` 의 첫 줄(토픽 요약 · PartitionCount)만 봅니다.
+
 나와야 할 화면 (예시)
 
 ```text
@@ -594,6 +699,12 @@ kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic resize --fro
   --formatter-config ~/show.properties --max-messages 6
 kafka-topics.sh --bootstrap-server localhost:9092 --alter --topic resize --partitions 2      # 줄여 보기
 ```
+
+**왜 이렇게 치나**
+
+- **같은 키를 다시 보내는 이유** — 파티션 수가 3 → 4 로 바뀌면 '해시 ÷ 파티션 수' 의 나머지가 바뀌어 키의 자리가 옮겨집니다. 이미 있는 레코드는 옮기지 않아서 한 키가 두 파티션에 나뉩니다.
+- **그래서 생기는 일** — 키마다 지키던 순서가 깨질 수 있습니다. 그래서 파티션 수는 처음에 넉넉히 정합니다.
+- **줄여 보는 이유** — 안 된다는 것을 직접 봅니다. 줄이면 없어질 파티션의 레코드를 둘 곳이 없어 카프카는 줄이기를 받지 않습니다.
 
 나와야 할 화면 (예시)
 
@@ -629,6 +740,12 @@ kafka-get-offsets.sh --bootstrap-server localhost:9092 --topic spread
 | `--num-records · --record-size` | 몇 건 · 한 건 몇 바이트 |
 | `--throughput -1` | 속도 제한 없이 |
 | `--command-property bootstrap.servers=…` | 브로커 주소를 프로듀서 설정으로 줌 (--bootstrap-server 도 됨) |
+
+**왜 이렇게 치나**
+
+- **perf-test 를 쓰는 이유** — 콘솔 프로듀서로 3만 줄을 칠 수는 없으니, 같은 크기의 레코드를 정한 수만큼 최대 속도로 보내고 속도 · 지연을 알려 주는 도구를 씁니다.
+- **bootstrap.servers 를 이렇게 주는 이유** — 이 도구는 프로듀서 설정 이름을 그대로 받습니다(`--bootstrap-server` 도 됨).
+- **비슷하게 나뉘는 이유** — 키가 없으면 16KB 를 보낼 때마다 다음 파티션으로 옮기므로, 많이 보내면 고르게 퍼집니다.
 
 나와야 할 화면 (예시)
 
@@ -671,6 +788,13 @@ kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group g1
 | `--command-property client.id=tab1` | 이 컨슈머에 붙이는 이름표 |
 | `kafka-consumer-groups.sh --describe` | 그룹이 어디까지 읽었나 · 랙 · 누가 맡았나 |
 
+**왜 이렇게 치나**
+
+- **탭을 셋 여는 이유** — 켜 둔 컨슈머는 탭을 차지하고 기다립니다. 컨슈머 둘(탭 ① · ②)과 명령 칠 곳(탭 ③)이 따로 필요합니다.
+- **둘 다 --group g1 인 이유** — 같은 그룹이면 파티션을 나눠 맡습니다. 한 파티션은 그룹 안의 한 컨슈머만 읽습니다.
+- **client.id 를 붙이는 이유** — 그룹 화면의 CLIENT-ID 칸에 나올 이름표입니다. 안 주면 둘 다 console-consumer 라 누가 누군지 모릅니다.
+- **CURRENT 가 LOG-END 와 같은 이유** — 새 그룹은 켜진 순간의 끝부터 읽습니다(기본값 latest). 그래서 랙이 0 입니다.
+
 나와야 할 화면 (예시)
 
 ```text
@@ -693,6 +817,11 @@ printf "kang:a\nhan:b\nkim:c\n" | kafka-console-producer.sh --bootstrap-server l
   --topic orders --reader-config ~/key.properties                          # 탭 ③
 ```
 
+**왜 이렇게 치나**
+
+- **탭 ③ 에서 보내는 이유** — 탭 ① · ② 는 컨슈머가 차지하고 있습니다.
+- **키를 붙여 보내는 이유** — 실습 3 에서 kang 0 · han 1 · kim 2 를 봤으니, ① 의 그룹 화면으로 어느 탭에 올지 미리 맞혀 볼 수 있습니다.
+
 나와야 할 화면 (예시)
 
 ```text
@@ -713,6 +842,11 @@ kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group g1
 printf "kang:d\nhan:e\nkim:f\n" | kafka-console-producer.sh --bootstrap-server localhost:9092 \
   --topic orders --reader-config ~/key.properties
 ```
+
+**왜 이렇게 치나**
+
+- **10초쯤 기다리는 이유** — 컨슈머가 나가면 그룹이 파티션을 다시 나눕니다(리밸런스). 몇 초 걸립니다.
+- **한 번 더 보내는 이유** — 다시 나눈 뒤 정말 tab1 이 셋 다 받는지 봅니다.
 
 나와야 할 화면 (예시)
 
@@ -741,6 +875,11 @@ kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic orders --gro
 |---|---|
 | `--group g2 --from-beginning` | 커밋이 없는 새 그룹이라 처음부터 |
 
+**왜 이렇게 치나**
+
+- **다른 그룹 g2 로 읽는 이유** — 그룹마다 읽은 자리를 따로 적습니다. 서비스마다 같은 토픽을 처음부터 따로 다 읽는 방법입니다.
+- **--from-beginning 이 먹는 이유** — g2 는 처음 보는 그룹이라 읽은 자리(커밋)가 없습니다. 커밋이 있는 그룹에 주면 효과가 없습니다.
+
 나와야 할 화면 (예시)
 
 ```text
@@ -762,6 +901,12 @@ Partition:0     Offset:13       kang    d
 seq 1 5 | kafka-console-producer.sh --bootstrap-server localhost:9092 --topic orders
 kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group g1
 ```
+
+**왜 이렇게 치나**
+
+- **탭 ① · ② 를 끄는 이유** — 켜져 있으면 바로 읽어 가서 랙이 0 입니다. 꺼 둬야 밀린 양이 보입니다.
+- **LAG 5 가 한 줄에만 있는 이유** — 키 없이 보낸 다섯 건이라 한 파티션에 몰립니다(실습 3 ① 과 같음).
+- **has no active members** — 다 껐으니 지금 그룹에 컨슈머가 없다는 안내입니다 — 정상.
 
 나와야 할 화면 (예시)
 
@@ -792,6 +937,12 @@ kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic orders --gro
 |---|---|
 | `--reset-offsets --to-earliest` | 그룹의 읽은 자리를 맨 앞으로 |
 | `--execute` | 정말 바꿈 — 빼면 미리 보기(dry-run)만 |
+
+**왜 이렇게 치나**
+
+- **다 끈 지금 하는 이유** — 되돌리기는 그룹에 켜진 컨슈머가 없을 때만 됩니다. 켜진 컨슈머가 있으면 읽은 자리를 곧 다시 적어 버리기 때문입니다.
+- **--execute 를 붙이는 이유** — 빼면 바뀔 자리만 보여 주고(미리 보기) 실제로는 안 바꿉니다. 실수로 바꾸지 않게 한 안전장치입니다.
+- **--to-earliest** — 남아 있는 것 중 맨 앞으로. 다른 곳으로도 됩니다 — `--to-latest` · `--to-offset` · `--to-datetime` · `--shift-by`.
 
 나와야 할 화면 (예시)
 
@@ -834,6 +985,16 @@ kafka-topics.sh --bootstrap-server localhost:9092 --create --topic study --parti
 | `while pgrep -f … ; do sleep 1; done` | 그 프로세스가 사라질 때까지 1초씩 기다림 |
 | `kafka-broker-api-versions.sh` | 브로커 판 정보 (첫 줄에 주소) |
 
+**왜 이렇게 치나**
+
+- **이 단계는 kafka-host 서버에서만** — 내 서버에서 치면 내 브로커의 설정이 바뀝니다. 화면만 같이 보고, 각자 치는 것은 ② 부터입니다.
+- **주소를 바꾸는 이유** — 클라이언트는 `--bootstrap-server` 로 먼저 붙어 브로커 주소를 받고, 받은 주소로 다시 붙습니다. 기본값 localhost:9092 를 받으면 다른 서버의 클라이언트는 자기 서버로 가 버립니다.
+- **sed 가 바꾸는 줄** — `PLAINTEXT://localhost:9092` 가 있는 줄은 advertised.listeners 하나뿐입니다(listeners 는 `PLAINTEXT://:9092`). 구분자 `|` 는 주소에 `/` 가 있어서입니다.
+- **껐다 켜는 이유 · 기다리는 이유** — 설정은 켤 때만 읽습니다. kafka-server-stop.sh 는 '꺼져라' 신호만 보내고 바로 끝나는데, 브로커는 정리하느라 몇 초 더 삽니다. 바로 켜면 옛 브로커가 9092 포트와 데이터 폴더를 쥐고 있어 실패합니다.
+- **while pgrep … 읽기** — `pgrep -f kafka.Kafka` 는 명령줄에 kafka.Kafka 가 든 프로세스(브로커)를 찾고, 있으면 1초 쉬고 다시 봅니다. `> /dev/null` 은 찍히는 번호(PID)를 버립니다. 끝내 안 끝나면 Ctrl+C 후 `tail -20 ~/kafka/logs/server.log`.
+- **--list 가 아니라 api-versions 로 보는 이유** — kafka-host 자기 자신에서는 주소가 틀려도(localhost) 붙어서 확인이 안 됩니다. api-versions 의 첫 줄은 브로커가 알려 주는 주소를 글자 그대로 보여 줍니다.
+- **study 를 파티션 6 으로** — 여럿이 한 그룹으로 나눠 맡을 몫입니다. 셋이면 둘씩 맡습니다.
+
 나와야 할 화면 (예시)
 
 ```text
@@ -862,6 +1023,13 @@ kafka-console-consumer.sh --bootstrap-server kafka-host:9092 --topic study --gro
 | `--bootstrap-server kafka-host:9092` | kafka-host 서버의 브로커로 — 다 같이 붙는 곳 |
 | `client.id=$(hostname)` | 내 서버 이름을 이름표로 ($( ) = 명령 결과) |
 
+**왜 이렇게 치나**
+
+- **kafka-host:9092 로 붙는 이유** — 내 서버의 브로커(localhost)가 아니라 kafka-host 서버의 브로커 하나에 모두가 붙어야 한 그룹이 됩니다.
+- **모두 --group study-room 인 이유** — 서버가 달라도 같은 브로커 · 같은 그룹 이름이면 한 그룹입니다 — 파티션 6개를 나눠 맡습니다.
+- **client.id=$(hostname)** — `$( )` 안 명령의 결과(내 서버 이름 user1 …)가 들어갑니다. 고쳐 칠 것 없이 사람마다 이름표가 달라집니다.
+- **아무것도 안 나오는 게 정상인 이유** — 아직 아무도 안 보냈고, 새 그룹이라 켜진 순간의 끝부터 읽습니다.
+
 나와야 할 화면 (예시)
 
 ```text
@@ -887,6 +1055,12 @@ for i in $(seq 1 60); do echo "k$i:msg-$i"; done | \
 | 조각 | 뜻 |
 |---|---|
 | `for i in $(seq 1 60)` | 1 ~ 60 으로 키:값 60 줄 만들기 |
+
+**왜 이렇게 치나**
+
+- **키를 k1 ~ k60 으로 붙이는 이유** — 키마다 파티션이 정해져 여섯 파티션에 퍼집니다. 키가 없으면 한 파티션에 몰려 한 사람만 받습니다(실습 3 ①).
+- **for … echo 읽기** — `k1:msg-1` 꼴의 60줄을 만들어 프로듀서에 넘깁니다. key.properties 가 ':' 로 키와 값을 나눕니다.
+- **여기서는 localhost 인 이유** — kafka-host 서버 자기 자신이라 localhost:9092 가 바로 그 브로커입니다.
 
 나와야 할 화면 (예시)
 
@@ -918,6 +1092,12 @@ kafka-consumer-groups.sh --bootstrap-server kafka-host:9092 --describe --group s
 | `--bootstrap-server kafka-host:9092` | kafka-host 서버의 브로커로 — 다 같이 붙는 곳 |
 | `--describe --group study-room` | 그룹 study-room 의 파티션마다 누가 · 어디까지 |
 
+**왜 이렇게 치나**
+
+- **내 서버에서 물어보는 이유** — 그룹이 누구에게 무엇을 맡겼는지는 브로커가 압니다. 어느 서버에서든 같은 브로커(kafka-host:9092)에 물으면 같은 답이 나옵니다.
+- **탭 ② 에서 치는 이유** — 탭 ① 은 컨슈머가 차지하고 있습니다. 탭 ② 가 없으면 새 탭에서 ssh 로 들어갑니다.
+- **LAG 가 0 인 이유** — ③ 에서 받은 것을 다 읽었다는 뜻입니다.
+
 나와야 할 화면 (예시)
 
 ```text
@@ -945,6 +1125,12 @@ kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group st
 for i in $(seq 61 90); do echo "k$i:msg-$i"; done | \
   kafka-console-producer.sh --bootstrap-server localhost:9092 --topic study --reader-config ~/key.properties
 ```
+
+**왜 이렇게 치나**
+
+- **한 사람만 끄는 이유** — 남은 사람에게 파티션이 다시 나뉘는 것(리밸런스)을 봅니다.
+- **누가 받을지 이름 순인 이유** — 콘솔 컨슈머의 기본 나누기(Range)는 컨슈머를 이름 순으로 줄 세워 파티션을 앞에서부터 차례로 나눕니다.
+- **한 번 더 보내는 이유** — 다시 나눈 대로 레코드가 가는지 봅니다 — 나간 사람의 파티션 것이 남은 사람의 탭 ① 에 옵니다.
 
 나와야 할 화면 (예시)
 

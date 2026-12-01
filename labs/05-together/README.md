@@ -2,7 +2,7 @@
 
 이번에는 모두가 `kafka-host` 서버의 브로커 하나에 같은 그룹으로 붙습니다. **② · ④ 는 각자 칩니다.** ① · ③ · ⑤ 는 `kafka-host` 서버에서만 치는 단계라 화면을 같이 봅니다. ④ 에서는 내 서버에서 `kafka-host` 의 브로커에게 그룹을 물어, 맞힌 대로 나뉘었나 봅니다.
 
-명령은 모두 **내 서버 안**(프롬프트 `[ec2-user@내아이디 ~]$`)에서 칩니다. 아직 서버에 안 들어갔으면 [접속 가이드](../../docs/CONNECT.md) 부터. 단계마다 **할 일 → 명령 → 나와야 할 화면(예시) → 확인** 순서이고, 화면의 오프셋 · ID · 시각은 사람마다 다릅니다.
+명령은 모두 **내 서버 안**(프롬프트 `[ec2-user@내아이디 ~]$`)에서 칩니다. 아직 서버에 안 들어갔으면 [접속 가이드](../../docs/CONNECT.md) 부터. 단계마다 **할 일 → 명령 → 나와야 할 화면(예시) → 확인** 순서이고, 명령 아래 **명령 풀이** · **왜 이렇게 치나** 가 있습니다. 화면의 오프셋 · ID · 시각은 사람마다 다릅니다.
 
 > **뒤처졌으면** — 내 서버에서 아래 세 줄을 치면 앞 실습을 한 번에 해 두어 실습 5 부터 할 수 있습니다([solutions/catch-up.sh](../../solutions/catch-up.sh) · 이미 한 것은 건너뜀).
 >
@@ -33,6 +33,16 @@ kafka-topics.sh --bootstrap-server localhost:9092 --create --topic study --parti
 | `while pgrep -f … ; do sleep 1; done` | 그 프로세스가 사라질 때까지 1초씩 기다림 |
 | `kafka-broker-api-versions.sh` | 브로커 판 정보 (첫 줄에 주소) |
 
+**왜 이렇게 치나**
+
+- **이 단계는 kafka-host 서버에서만** — 내 서버에서 치면 내 브로커의 설정이 바뀝니다. 화면만 같이 보고, 각자 치는 것은 ② 부터입니다.
+- **주소를 바꾸는 이유** — 클라이언트는 `--bootstrap-server` 로 먼저 붙어 브로커 주소를 받고, 받은 주소로 다시 붙습니다. 기본값 localhost:9092 를 받으면 다른 서버의 클라이언트는 자기 서버로 가 버립니다.
+- **sed 가 바꾸는 줄** — `PLAINTEXT://localhost:9092` 가 있는 줄은 advertised.listeners 하나뿐입니다(listeners 는 `PLAINTEXT://:9092`). 구분자 `|` 는 주소에 `/` 가 있어서입니다.
+- **껐다 켜는 이유 · 기다리는 이유** — 설정은 켤 때만 읽습니다. kafka-server-stop.sh 는 '꺼져라' 신호만 보내고 바로 끝나는데, 브로커는 정리하느라 몇 초 더 삽니다. 바로 켜면 옛 브로커가 9092 포트와 데이터 폴더를 쥐고 있어 실패합니다.
+- **while pgrep … 읽기** — `pgrep -f kafka.Kafka` 는 명령줄에 kafka.Kafka 가 든 프로세스(브로커)를 찾고, 있으면 1초 쉬고 다시 봅니다. `> /dev/null` 은 찍히는 번호(PID)를 버립니다. 끝내 안 끝나면 Ctrl+C 후 `tail -20 ~/kafka/logs/server.log`.
+- **--list 가 아니라 api-versions 로 보는 이유** — kafka-host 자기 자신에서는 주소가 틀려도(localhost) 붙어서 확인이 안 됩니다. api-versions 의 첫 줄은 브로커가 알려 주는 주소를 글자 그대로 보여 줍니다.
+- **study 를 파티션 6 으로** — 여럿이 한 그룹으로 나눠 맡을 몫입니다. 셋이면 둘씩 맡습니다.
+
 나와야 할 화면 (예시)
 
 ```text
@@ -61,6 +71,13 @@ kafka-console-consumer.sh --bootstrap-server kafka-host:9092 --topic study --gro
 | `--bootstrap-server kafka-host:9092` | kafka-host 서버의 브로커로 — 다 같이 붙는 곳 |
 | `client.id=$(hostname)` | 내 서버 이름을 이름표로 ($( ) = 명령 결과) |
 
+**왜 이렇게 치나**
+
+- **kafka-host:9092 로 붙는 이유** — 내 서버의 브로커(localhost)가 아니라 kafka-host 서버의 브로커 하나에 모두가 붙어야 한 그룹이 됩니다.
+- **모두 --group study-room 인 이유** — 서버가 달라도 같은 브로커 · 같은 그룹 이름이면 한 그룹입니다 — 파티션 6개를 나눠 맡습니다.
+- **client.id=$(hostname)** — `$( )` 안 명령의 결과(내 서버 이름 user1 …)가 들어갑니다. 고쳐 칠 것 없이 사람마다 이름표가 달라집니다.
+- **아무것도 안 나오는 게 정상인 이유** — 아직 아무도 안 보냈고, 새 그룹이라 켜진 순간의 끝부터 읽습니다.
+
 나와야 할 화면 (예시)
 
 ```text
@@ -86,6 +103,12 @@ for i in $(seq 1 60); do echo "k$i:msg-$i"; done | \
 | 조각 | 뜻 |
 |---|---|
 | `for i in $(seq 1 60)` | 1 ~ 60 으로 키:값 60 줄 만들기 |
+
+**왜 이렇게 치나**
+
+- **키를 k1 ~ k60 으로 붙이는 이유** — 키마다 파티션이 정해져 여섯 파티션에 퍼집니다. 키가 없으면 한 파티션에 몰려 한 사람만 받습니다(실습 3 ①).
+- **for … echo 읽기** — `k1:msg-1` 꼴의 60줄을 만들어 프로듀서에 넘깁니다. key.properties 가 ':' 로 키와 값을 나눕니다.
+- **여기서는 localhost 인 이유** — kafka-host 서버 자기 자신이라 localhost:9092 가 바로 그 브로커입니다.
 
 나와야 할 화면 (예시)
 
@@ -117,6 +140,12 @@ kafka-consumer-groups.sh --bootstrap-server kafka-host:9092 --describe --group s
 | `--bootstrap-server kafka-host:9092` | kafka-host 서버의 브로커로 — 다 같이 붙는 곳 |
 | `--describe --group study-room` | 그룹 study-room 의 파티션마다 누가 · 어디까지 |
 
+**왜 이렇게 치나**
+
+- **내 서버에서 물어보는 이유** — 그룹이 누구에게 무엇을 맡겼는지는 브로커가 압니다. 어느 서버에서든 같은 브로커(kafka-host:9092)에 물으면 같은 답이 나옵니다.
+- **탭 ② 에서 치는 이유** — 탭 ① 은 컨슈머가 차지하고 있습니다. 탭 ② 가 없으면 새 탭에서 ssh 로 들어갑니다.
+- **LAG 가 0 인 이유** — ③ 에서 받은 것을 다 읽었다는 뜻입니다.
+
 나와야 할 화면 (예시)
 
 ```text
@@ -144,6 +173,12 @@ kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group st
 for i in $(seq 61 90); do echo "k$i:msg-$i"; done | \
   kafka-console-producer.sh --bootstrap-server localhost:9092 --topic study --reader-config ~/key.properties
 ```
+
+**왜 이렇게 치나**
+
+- **한 사람만 끄는 이유** — 남은 사람에게 파티션이 다시 나뉘는 것(리밸런스)을 봅니다.
+- **누가 받을지 이름 순인 이유** — 콘솔 컨슈머의 기본 나누기(Range)는 컨슈머를 이름 순으로 줄 세워 파티션을 앞에서부터 차례로 나눕니다.
+- **한 번 더 보내는 이유** — 다시 나눈 대로 레코드가 가는지 봅니다 — 나간 사람의 파티션 것이 남은 사람의 탭 ① 에 옵니다.
 
 나와야 할 화면 (예시)
 
