@@ -74,7 +74,7 @@ kafka-get-offsets.sh --bootstrap-server localhost:9092 --topic orders           
 kafka-consumer-groups.sh --bootstrap-server localhost:9092 --list
 kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group g1      # 읽은 자리 · LAG · 누가 맡았나
 kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group g1 --members   # 컨슈머마다 맡은 파티션 수
-kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group g1 --members --verbose  # 어느 파티션 — CURRENT-ASSIGNMENT 칸 (예: orders:0 · 없으면 -)
+kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group g1 --members --verbose  # 어느 파티션 — CURRENT-ASSIGNMENT 열 (예: orders:0 · 없으면 -)
 kafka-consumer-groups.sh --bootstrap-server localhost:9092 --group g1 --topic orders \
   --reset-offsets --to-earliest --execute                                             # 처음으로 되돌리기 (그룹의 컨슈머를 다 끈 뒤)
 ```
@@ -98,3 +98,52 @@ printf "parse.key=true\nkey.separator=:\n" > ~/key.properties                   
 ## 안 올 때 보는 순서
 
 보내는 쪽에서 받는 쪽으로: ① 토픽이 있나 · 파티션 몇 개(`--list` · `--describe`) → ② 레코드가 들어왔나(`kafka-get-offsets.sh`) → ③ 그룹이 어디까지 읽었나(`--describe --group`) → ④ 컨슈머가 붙어 있나 · 노는 컨슈머(`--members` 의 `#PARTITIONS` · 어느 파티션인지는 `--members --verbose` 의 `CURRENT-ASSIGNMENT`).
+
+---
+
+# 2회차에 더한 명령
+
+## 자바 프로그램 (실습 7 ~ 12)
+
+```bash
+java -cp "$HOME/kafka/libs/*" ~/code/TickProducer.java 60                    # 빌드 없이 바로 실행 · 첫 줄까지 몇 초는 컴파일
+java -cp "$HOME/kafka/libs/*" ~/code/TickProducer.java 60 max.block.ms=5000  # 둘째 값부터 '이름=값' 설정
+```
+
+## 브로커를 잠깐 끄고 켜기
+
+```bash
+kafka-server-stop.sh; sleep 15; kafka-server-start.sh -daemon ~/kafka/config/server.properties
+```
+
+## 트랜잭션
+
+```bash
+kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic tx --from-beginning \
+  --isolation-level read_committed                                    # 확정된 것만 (기본 read_uncommitted 는 버린 것도)
+kafka-transactions.sh --bootstrap-server localhost:9092 list          # 트랜잭션 프로듀서와 상태 (Ongoing = 열림)
+kafka-transactions.sh --bootstrap-server localhost:9092 describe --transactional-id tx-demo
+```
+
+## 그룹 — 나누는 방식 · 상태
+
+```bash
+kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group rb-new --state   # ASSIGNMENT-STRATEGY · STATE · #MEMBERS
+kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group rb-new --members --verbose  # CURRENT-ASSIGNMENT
+```
+
+- ASSIGNMENT-STRATEGY: `range`(다 내려놓고 다시 · 클래식 기본) · `cooperative-sticky`(옮길 것만) · `uniform`(새 프로토콜 · 브로커가 나눔).
+
+## DLQ
+
+```bash
+kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic jobs-dlt --from-beginning \
+  --formatter-property print.headers=true                             # 헤더(원래 토픽 · 파티션 · 오프셋 · 에러)까지
+kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic jobs-dlt --from-beginning \
+  --max-messages 1 | sed 's/bad/fixed/' \
+  | kafka-console-producer.sh --bootstrap-server localhost:9092 --topic jobs   # 고쳐서 원래 토픽에 다시 (redrive)
+```
+
+## 멈추거나 두 번 올 때 보는 순서
+
+① 그룹이 살아 있나(`--describe --group <g> --state`) → ② 읽은 자리가 앞으로 가나(`--describe --group <g>` 를 두 번 · `CURRENT-OFFSET` · `LAG`) → ③ 프로그램이 무엇을 찍나(`fail … attempt N` · `commit failed` · `lost`) → ④ 트랜잭션이 열려 있나(`kafka-transactions.sh list` 의 `Ongoing`).

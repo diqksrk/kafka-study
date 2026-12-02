@@ -35,3 +35,29 @@ partition=0 offset=1 key=null value=2
 - 커밋하는 줄이 없습니다. 기본이 자동 커밋이라 5초마다 읽은 자리가 저절로 저장됩니다. 그래서 다시 켜면 커밋한 자리부터 읽습니다.
 - 그룹 `g1` 은 실습 4 에서 쓴 그룹이라, 실습 4 를 했으면 그때 읽은 자리 뒤부터 나옵니다. 처음부터 보려면 실습 4 ⑥ 처럼 되돌리거나 코드의 `group.id` 를 바꿉니다.
 - 컨슈머를 `Ctrl+C` 로 끄고 바로 다시 켜면 30 ~ 45초쯤 아무것도 안 올 수 있습니다. 강제로 끈 컨슈머는 그룹에서 바로 빠지지 않고, 브로커가 45초(`session.timeout.ms`) 동안 기다린 뒤에 파티션을 다시 나누기 때문입니다.
+
+---
+
+# 2회차 — 빠지고 두 번 가는 자리를 만들어 보는 프로그램
+
+2회차 실습 7 ~ 12 에서 쓰는 다섯입니다. 실습 0 의 `solutions/ready-2.sh` 가 내 서버의 `~/code` 에 받아 둡니다. 돌리는 모양은 위와 같습니다.
+
+```bash
+java -cp "$HOME/kafka/libs/*" ~/code/TickProducer.java 60
+```
+
+| 파일 | 실습 | 하는 일 |
+|---|---|---|
+| [TickProducer.java](TickProducer.java) | 7 | 1초에 한 건씩 `ticks` 에 보내고, 콜백에서 `ok`(브로커가 받음) 또는 `FAIL`(끝내 못 보냄)을 시각과 같이 찍습니다. 둘째 값부터 `이름=값` 으로 프로듀서 설정을 더합니다 — 예: `max.block.ms=5000` |
+| [CommitDemo.java](CommitDemo.java) | 8 | `pay` 를 한 건씩 '처리'(`~/done-<방식>.txt` 에 값 한 줄)하고 커밋합니다. 방식 `auto`(자동 커밋) · `after`(처리 뒤) · `before`(처리 전). 둘째 값을 주면 그 값에서 kill -9 처럼 죽습니다(`Runtime.halt`) |
+| [TxDemo.java](TxDemo.java) | 9 · 12 | `tx` 에 트랜잭션으로 a1 ~ a3 를 보내고 버린(abort) 뒤 c1 ~ c3 를 확정(commit)합니다. `open` 을 주면 o1 을 보내고 Enter 를 칠 때까지 트랜잭션을 열어 둡니다 |
+| [RebalanceDemo.java](RebalanceDemo.java) | 10 | `rb`(파티션 3)를 그룹 `rb-<방식>` 으로 읽으며, 파티션을 내놓을 때(revoked) · 받을 때(assigned) · 뺏겼을 때(lost)와 지금 가진 것을 찍습니다. 방식 `eager` · `coop` · `new`(group.protocol=consumer). 셋째 값 = 한 건 처리 초(그때 `max.poll.interval.ms` 10초) |
+| [DlqConsumer.java](DlqConsumer.java) | 11 · 12 | `jobs` 를 처리합니다. 값에 `bad` 가 들어 있으면 실패 — 1초 간격으로 모두 세 번 해 보고, 안 되면 `jobs-dlt` 에 원래 값과 헤더(원래 토픽 · 파티션 · 오프셋 · 에러)를 붙여 보내고 다음 건으로. `forever` 를 주면 DLQ 없이 될 때까지 다시 합니다 |
+
+## 볼 곳
+
+- **실패는 콜백으로 옵니다.** TickProducer 의 `FAIL` 은 `send()` 가 예외를 던진 것이 아니라 콜백의 `e != null` 입니다. 콜백을 안 보면 실패를 모릅니다.
+- **커밋하는 번호는 '다음에 읽을 번호'** 입니다. CommitDemo 는 오프셋 3 을 처리하면 4 를 커밋합니다(`r.offset() + 1`).
+- **트랜잭션의 표지도 오프셋을 차지합니다.** TxDemo 를 한 번 돌리면 레코드 6건에 끝 오프셋은 8 입니다.
+- **RebalanceDemo · DlqConsumer 는 Ctrl+C 로 끄면 그룹에서 바로 나갑니다.** 셧다운 훅이 `wakeup()` 으로 poll 을 깨우고 `close()` 가 그룹에 '나간다' 고 알립니다. kill -9 처럼 죽으면 브로커가 `session.timeout.ms`(45초) 동안 기다린 뒤에 다시 나눕니다.
+- 프로그램이 찍는 글은 영어 · 숫자뿐입니다. 서버의 말 설정에 따라 한글이 깨질 수 있어서입니다.

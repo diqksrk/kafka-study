@@ -1,6 +1,6 @@
 # 카프카 스터디 실습
 
-『Kafka: The Definitive Guide』 스터디 실습 저장소입니다. 1회차(아키텍처 · 브로커 · 토픽 · 파티션 · 오프셋 · 프로듀서 · 컨슈머 · 컨슈머 그룹)는 실습 1 ~ 6 입니다. 사람마다 서버(EC2 · Amazon Linux 2023) 한 대를 받아, 빈 서버에 카프카 4.4.0 을 직접 깔고 실습합니다.
+『Kafka: The Definitive Guide』 스터디 실습 저장소입니다. 1회차(아키텍처 · 브로커 · 토픽 · 파티션 · 오프셋 · 프로듀서 · 컨슈머 · 컨슈머 그룹)는 실습 1 ~ 6, 2회차(전달 보장 · 커밋 · 트랜잭션 · 리밸런스 · 재시도 · DLQ)는 실습 7 ~ 12 입니다. 사람마다 서버(EC2 · Amazon Linux 2023) 한 대를 받아, 빈 서버에 카프카 4.4.0 을 직접 깔고 실습합니다.
 
 ## 시작 전에
 
@@ -20,6 +20,15 @@
 5. [labs/05-together](labs/05-together) — 다 같이 kafka-host 서버의 브로커에 한 그룹으로, 내 서버에서 그룹 보기
 6. [labs/06-fix-it](labs/06-fix-it) — 고장의 원인 찾기 (보냈는데 안 와요 · 둘 중 하나만 일해요 · 먼저 끝났으면 보낸 것이 사라졌어요)
 
+2회차를 한 장으로 따라 하려면 **[HANDS_ON_2.md](HANDS_ON_2.md)** (PDF 는 [docs/HANDS_ON_2.pdf](docs/HANDS_ON_2.pdf)), 실습 하나씩은 아래입니다. 2회차는 실습 0 의 준비 스크립트 한 줄(`solutions/ready-2.sh`)이면 어느 실습이든 시작할 수 있습니다.
+
+7. [labs/07-retry](labs/07-retry) — 브로커가 잠깐 죽어도: 프로듀서가 기다렸다 보내는 것, 기다리는 시간을 줄이면 실패가 콜백으로
+8. [labs/08-commit](labs/08-commit) — 죽으면 두 번, 또는 한 번도: 자동 커밋 · 처리 뒤 커밋 · 처리 전 커밋
+9. [labs/09-transaction](labs/09-transaction) — 버린 레코드는 누가 읽나: 트랜잭션 · read_committed · 열린 트랜잭션
+10. [labs/10-rebalance](labs/10-rebalance) — 리밸런스를 눈으로: 다 내려놓기 · 옮길 것만 · 새 프로토콜 · 처리가 느리면
+11. [labs/11-dlq](labs/11-dlq) — 실패한 레코드를 DLQ 로: 세 번 해 보고 DLQ 로 · 헤더 · 다시 보내기
+12. [labs/12-fix-it](labs/12-fix-it) — 고장의 원인 찾기 (랙이 줄지 않아요 · read_committed 가 멈췄어요 · 먼저 끝났으면 다시 켜면 한동안 안 와요)
+
 ## 뒤처졌을 때
 
 앞 실습을 한 번에 해 두는 스크립트가 [solutions/catch-up.sh](solutions/catch-up.sh) 에 있습니다. 내 서버에서 지금 시작할 실습 번호를 주고 돌립니다. 이미 한 것은 건너뜁니다.
@@ -32,9 +41,17 @@ source ~/.bashrc            # 지금 탭에서 kafka- 명령을 쓰려면 (새 �
 
 실습 4 · 5 · 6 은 실습 3 까지 해 두면 시작할 수 있습니다. 실습 6 은 고장마다 바로 아래에 정답이 있습니다 — 먼저 직접 찾아 본 뒤에 읽으세요.
 
+2회차는 [solutions/ready-2.sh](solutions/ready-2.sh) 하나로 같은 출발점(자바 21 · 카프카 4.4.0 · 브로커 켜짐 · `~/code` 에 2회차 자바 파일 다섯)이 됩니다. 빈 서버든 1회차에 쓰던 서버든 같고, 이미 있는 것은 건너뜁니다.
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/diqksrk/kafka-study/main/solutions/ready-2.sh
+bash ready-2.sh             # 빈 서버면 1 ~ 2분
+source ~/.bashrc
+```
+
 ## 실습 코드
 
-[code/](code) 는 스터디의 코드 장에 나온 자바 프로듀서 · 컨슈머입니다. 빌드 없이 내 서버에서 바로 돌려 볼 수 있습니다(실습 1 · 2 ① 뒤).
+[code/](code) 는 스터디의 코드 장에 나온 자바 프로듀서 · 컨슈머입니다. 빌드 없이 내 서버에서 바로 돌려 볼 수 있습니다(실습 1 · 2 ① 뒤). 2회차 실습 7 ~ 12 의 프로그램 다섯(TickProducer · CommitDemo · TxDemo · RebalanceDemo · DlqConsumer)도 여기 있습니다.
 
 ```text
 send() returned                              ← send() 가 먼저 돌아오고
