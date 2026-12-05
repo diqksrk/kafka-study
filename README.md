@@ -23,11 +23,11 @@
 2회차를 한 장으로 따라 하려면 **[HANDS_ON_2.md](HANDS_ON_2.md)** (PDF 는 [docs/HANDS_ON_2.pdf](docs/HANDS_ON_2.pdf)), 실습 하나씩은 아래입니다. 2회차는 실습 0 의 준비 스크립트 한 줄(`solutions/ready-2.sh`)이면 어느 실습이든 시작할 수 있습니다.
 
 7. [labs/07-retry](labs/07-retry) — 브로커가 잠깐 죽어도: 프로듀서가 기다렸다 보내는 것, 기다리는 시간을 줄이면 실패가 콜백으로
-8. [labs/08-commit](labs/08-commit) — 죽으면 두 번, 또는 한 번도: 자동 커밋 · 처리 뒤 커밋 · 처리 전 커밋
-9. [labs/09-transaction](labs/09-transaction) — 버린 레코드는 누가 읽나: 트랜잭션 · read_committed · 열린 트랜잭션
-10. [labs/10-rebalance](labs/10-rebalance) — 리밸런스를 눈으로: 다 내려놓기 · 옮길 것만 · 새 프로토콜 · 처리가 느리면
-11. [labs/11-dlq](labs/11-dlq) — 실패한 레코드를 DLQ 로: 세 번 해 보고 DLQ 로 · 헤더 · 다시 보내기
-12. [labs/12-fix-it](labs/12-fix-it) — 고장의 원인 찾기 (랙이 줄지 않아요 · read_committed 가 멈췄어요 · 먼저 끝났으면 다시 켜면 한동안 안 와요)
+8. [labs/08-commit](labs/08-commit) — 죽으면 중복, 또는 누락: 자동 커밋 · 처리 뒤 오프셋 커밋 · 처리 전 오프셋 커밋
+9. [labs/09-transaction](labs/09-transaction) — 어보트된 레코드는 누가 읽나: 트랜잭션 · read_committed · 열린 트랜잭션
+10. [labs/10-rebalance](labs/10-rebalance) — 리밸런스를 눈으로: eager · cooperative · 새 그룹 프로토콜 · 처리가 느리면
+11. [labs/11-dlq](labs/11-dlq) — 실패한 레코드를 DLQ 로: 세 번 시도하고 DLQ 로 · 헤더 · DLQ 재처리(redrive)
+12. [labs/12-fix-it](labs/12-fix-it) — 장애 찾기 (랙이 줄지 않아요 · read_committed 가 멈췄어요 · 먼저 끝났으면 다시 켜면 한동안 안 와요)
 
 ## 뒤처졌을 때
 

@@ -11,7 +11,7 @@ import org.apache.kafka.common.TopicPartition;
 import org.apache.kafka.common.errors.WakeupException;
 import org.apache.kafka.common.serialization.StringDeserializer;
 
-// 2회차 실습 10 — rb 토픽(파티션 3)을 그룹으로 읽으며, 파티션을 받고 내놓을 때마다 찍는다
+// 2회차 실습 10 — rb 토픽(파티션 3)을 그룹으로 읽으며, 파티션을 할당받고 반납할 때마다 찍는다
 //   java -cp "$HOME/kafka/libs/*" RebalanceDemo.java A eager     <- 탭 ① · 다 내려놓고 다시 나누기 (RangeAssignor)
 //   java -cp "$HOME/kafka/libs/*" RebalanceDemo.java B eager     <- 탭 ② · 같은 그룹에 하나 더
 //   방식: eager (classic · RangeAssignor) · coop (classic · CooperativeStickyAssignor) · new (group.protocol=consumer)

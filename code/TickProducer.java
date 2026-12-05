@@ -6,7 +6,7 @@ import org.apache.kafka.clients.producer.KafkaProducer;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.apache.kafka.common.serialization.StringSerializer;
 
-// 2회차 실습 7 — 1초에 한 건씩 ticks 토픽에 보내고, 결과를 콜백으로 찍는다 (ok = 브로커가 받음 · FAIL = 끝내 못 보냄)
+// 2회차 실습 7 — 1초에 한 건씩 ticks 토픽에 보내고, 결과를 콜백으로 찍는다 (ok = 브로커 ack · FAIL = 최종 전송 실패)
 //   java -cp "$HOME/kafka/libs/*" ~/code/TickProducer.java 60                     <- 기본 설정 그대로
 //   java -cp "$HOME/kafka/libs/*" ~/code/TickProducer.java 60 max.block.ms=5000   <- send() 가 기다리는 시간을 5초로
 // 둘째 값부터는 '이름=값' 으로 준 프로듀서 설정을 더한다

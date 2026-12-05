@@ -120,19 +120,19 @@ kafka-server-stop.sh; sleep 15; kafka-server-start.sh -daemon ~/kafka/config/ser
 
 ```bash
 kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic tx --from-beginning \
-  --isolation-level read_committed                                    # 확정된 것만 (기본 read_uncommitted 는 버린 것도)
+  --isolation-level read_committed                                    # 커밋된 것만 (기본 read_uncommitted 는 어보트된 것도)
 kafka-transactions.sh --bootstrap-server localhost:9092 list          # 트랜잭션 프로듀서와 상태 (Ongoing = 열림)
 kafka-transactions.sh --bootstrap-server localhost:9092 describe --transactional-id tx-demo
 ```
 
-## 그룹 — 나누는 방식 · 상태
+## 그룹 — 파티션 할당 전략 · 상태
 
 ```bash
 kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group rb-new --state   # ASSIGNMENT-STRATEGY · STATE · #MEMBERS
 kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group rb-new --members --verbose  # CURRENT-ASSIGNMENT
 ```
 
-- ASSIGNMENT-STRATEGY: `range`(다 내려놓고 다시 · 클래식 기본) · `cooperative-sticky`(옮길 것만) · `uniform`(새 프로토콜 · 브로커가 나눔).
+- ASSIGNMENT-STRATEGY: `range`(eager 리밸런스 · classic 기본) · `cooperative-sticky`(cooperative 리밸런스) · `uniform`(새 그룹 프로토콜 · 브로커가 할당).
 
 ## DLQ
 
@@ -144,6 +144,6 @@ kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic jobs-dlt --f
   | kafka-console-producer.sh --bootstrap-server localhost:9092 --topic jobs   # 고쳐서 원래 토픽에 다시 (redrive)
 ```
 
-## 멈추거나 두 번 올 때 보는 순서
+## 멈추거나 중복될 때 보는 순서
 
-① 그룹이 살아 있나(`--describe --group <g> --state`) → ② 읽은 자리가 앞으로 가나(`--describe --group <g>` 를 두 번 · `CURRENT-OFFSET` · `LAG`) → ③ 프로그램이 무엇을 찍나(`fail … attempt N` · `commit failed` · `lost`) → ④ 트랜잭션이 열려 있나(`kafka-transactions.sh list` 의 `Ongoing`).
+① 그룹이 살아 있나(`--describe --group <g> --state`) → ② 오프셋이 앞으로 가나(`--describe --group <g>` 를 두 번 · `CURRENT-OFFSET` · `LAG`) → ③ 프로그램이 무엇을 찍나(`fail … attempt N` · `commit failed` · `lost`) → ④ 트랜잭션이 열려 있나(`kafka-transactions.sh list` 의 `Ongoing`).

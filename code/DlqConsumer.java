@@ -14,7 +14,7 @@ import org.apache.kafka.common.serialization.StringDeserializer;
 import org.apache.kafka.common.serialization.StringSerializer;
 
 // 2회차 실습 11 — jobs 토픽을 처리한다. 값에 bad 가 들어 있으면 처리 실패
-//   java -cp "$HOME/kafka/libs/*" DlqConsumer.java            <- 1초 간격으로 두 번 더 해 보고, 그래도 안 되면 jobs-dlt 로 옮기고 다음 건
+//   java -cp "$HOME/kafka/libs/*" DlqConsumer.java            <- 1초 간격으로 두 번 더 재시도하고, 그래도 실패하면 jobs-dlt 로 보내고 다음 건
 //   java -cp "$HOME/kafka/libs/*" DlqConsumer.java forever    <- DLQ 없이 될 때까지 다시 (그 파티션이 멈춘다)
 // 레코드마다 처리(또는 DLQ 로 옮김)한 뒤 커밋한다. 그룹 이름은 jobs-worker
 public class DlqConsumer {
