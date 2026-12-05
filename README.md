@@ -1,6 +1,6 @@
 # 카프카 스터디 실습
 
-『Kafka: The Definitive Guide』 스터디 실습 저장소입니다. 1회차(아키텍처 · 브로커 · 토픽 · 파티션 · 오프셋 · 프로듀서 · 컨슈머 · 컨슈머 그룹)는 실습 1 ~ 6, 2회차(전달 보장 · 커밋 · 트랜잭션 · 리밸런스 · 재시도 · DLQ)는 실습 7 ~ 12 입니다. 사람마다 서버(EC2 · Amazon Linux 2023) 한 대를 받아, 빈 서버에 카프카 4.4.0 을 직접 깔고 실습합니다.
+『Kafka: The Definitive Guide』 스터디 실습 저장소입니다. 1회차(아키텍처 · 브로커 · 토픽 · 파티션 · 오프셋 · 프로듀서 · 컨슈머 · 컨슈머 그룹)는 실습 1 ~ 6, 2회차(전달 보장 · 커밋 · 트랜잭션 · 리밸런스 · 재시도 · DLQ)는 실습 7 ~ 12, 3회차(클러스터 · 복제 · 장애 복구)는 실습 13 ~ 18 입니다. 사람마다 서버(EC2 · Amazon Linux 2023) 한 대를 받아, 빈 서버에 카프카 4.4.0 을 직접 깔고 실습합니다.
 
 ## 시작 전에
 
@@ -29,6 +29,15 @@
 11. [labs/11-dlq](labs/11-dlq) — 실패한 레코드를 DLQ 로: 세 번 시도하고 DLQ 로 · 헤더 · DLQ 재처리(redrive)
 12. [labs/12-fix-it](labs/12-fix-it) — 장애 찾기 (랙이 줄지 않아요 · read_committed 가 멈췄어요 · 먼저 끝났으면 다시 켜면 한동안 안 와요)
 
+3회차를 한 장으로 따라 하려면 **[HANDS_ON_3.md](HANDS_ON_3.md)** (PDF 는 [docs/HANDS_ON_3.pdf](docs/HANDS_ON_3.pdf)), 실습 하나씩은 아래입니다. 3회차는 내 서버 한 대에 컨트롤러 셋 · 브로커 셋, 모두 여섯 노드로 클러스터를 꾸립니다. 실습 0 의 준비 스크립트(`solutions/ready-3.sh`)가 노드 설정과 도우미(`node-up` · `node-down` · `node-kill` · `nodes`)를 깝니다.
+
+13. [labs/13-cluster](labs/13-cluster) — 노드 여섯으로 클러스터: 포맷 · 컨트롤러 셋을 투표자로 · 브로커 셋 · 액티브 컨트롤러 죽이기
+14. [labs/14-leader](labs/14-leader) — 브로커가 꺼지면: 리더 · ISR 이 바뀌는 것, 정상 종료와 강제 종료, 선호 리더
+15. [labs/15-durability](labs/15-durability) — 쓰기 거절 · 데이터 잃기: min.insync.replicas · 리더 없는 파티션 · 언클린 선출
+16. [labs/16-storage](labs/16-storage) — 파티션은 파일이다: 데이터 폴더 · 세그먼트 · kafka-dump-log · 컴팩션 · 툼스톤
+17. [labs/17-reassign](labs/17-reassign) — 새 브로커로 옮기기: 재배치 계획 · 스로틀 걸고 옮기기 · 선호 리더 · 복제 계수 늘리기
+18. [labs/18-fix-it](labs/18-fix-it) — 장애 찾기 (주문이 안 들어가요 · 읽기가 멈췄어요 · 먼저 끝났으면 브로커 하나가 놀아요)
+
 ## 뒤처졌을 때
 
 앞 실습을 한 번에 해 두는 스크립트가 [solutions/catch-up.sh](solutions/catch-up.sh) 에 있습니다. 내 서버에서 지금 시작할 실습 번호를 주고 돌립니다. 이미 한 것은 건너뜁니다.
@@ -46,6 +55,15 @@ source ~/.bashrc            # 지금 탭에서 kafka- 명령을 쓰려면 (새 �
 ```bash
 curl -fsSLO https://raw.githubusercontent.com/diqksrk/kafka-study/main/solutions/ready-2.sh
 bash ready-2.sh             # 빈 서버면 1 ~ 2분
+source ~/.bashrc
+```
+
+3회차는 [solutions/ready-3.sh](solutions/ready-3.sh) 로 같은 출발점(자바 21 · 카프카 4.4.0 · 노드 여섯 설정 · 도우미)이 됩니다. 실습 13 을 건너뛰거나 클러스터가 망가졌으면 `--fresh` 를 붙입니다 — 노드 여섯을 지우고 포맷 · 켜기 · 투표자 더하기까지 한 번에 합니다.
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/diqksrk/kafka-study/main/solutions/ready-3.sh
+bash ready-3.sh             # 노드 설정 · 도우미만 (포맷 · 켜기는 실습 13 에서 직접)
+bash ready-3.sh --fresh     # 실습 14 ~ 18 부터 시작할 때 — 클러스터를 처음부터
 source ~/.bashrc
 ```
 

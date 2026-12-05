@@ -147,3 +147,89 @@ kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic jobs-dlt --f
 ## 멈추거나 중복될 때 보는 순서
 
 ① 그룹이 살아 있나(`--describe --group <g> --state`) → ② 오프셋이 앞으로 가나(`--describe --group <g>` 를 두 번 · `CURRENT-OFFSET` · `LAG`) → ③ 프로그램이 무엇을 찍나(`fail … attempt N` · `commit failed` · `lost`) → ④ 트랜잭션이 열려 있나(`kafka-transactions.sh list` 의 `Ongoing`).
+
+---
+
+# 3회차에 더한 명령
+
+3회차 명령은 모두 `$BS`(브로커 셋 주소 `localhost:9091,localhost:9092,localhost:9093`) · `$CS`(컨트롤러 셋 주소 `localhost:9191,…`)를 씁니다. 둘 다 `ready-3.sh` 가 받아 둔 도우미(`~/cluster/nodes.sh`)가 정합니다.
+
+## 노드 켜고 끄기 (도우미)
+
+```bash
+nodes                   # 여섯 노드의 on · off  (c1 ~ c3 컨트롤러 · b1 ~ b3 브로커)
+node-up b2              # 켜기 (여럿도: node-up c1 c2 c3)
+node-down b2            # 정상 종료 — 끝날 때까지 기다림
+node-kill b3            # 강제 종료(kill -9) — 갑자기 죽은 것처럼
+tail -50 ~/cluster/logs/b2/server.log                                 # 노드가 찍은 것
+```
+
+## 클러스터 만들기 (실습 13)
+
+```bash
+cd ~/cluster; CID=$(kafka-storage.sh random-uuid)                       # 클러스터 ID 하나 — 여섯이 같이 씀
+kafka-storage.sh format -t $CID -c c1.properties --standalone           # 첫 컨트롤러 = 혼자 투표자
+for n in c2 c3; do kafka-storage.sh format -t $CID -c $n.properties --no-initial-controllers; done
+for n in b1 b2 b3; do kafka-storage.sh format -t $CID -c $n.properties; done
+node-up c1 c2 c3
+for n in c2 c3; do kafka-metadata-quorum.sh --command-config ~/cluster/$n.properties \
+  --bootstrap-controller $CS add-controller; done                      # 투표자로 더하기
+node-up b1 b2 b3; cd ~
+```
+
+## 컨트롤러 쿼럼
+
+```bash
+kafka-metadata-quorum.sh --bootstrap-controller $CS describe --status        # LeaderId(액티브 컨트롤러) · CurrentVoters
+kafka-metadata-quorum.sh --bootstrap-controller $CS describe --replication   # 노드마다 어디까지 따라왔나(Lag)
+```
+
+## 복제 · 리더 · ISR
+
+```bash
+kafka-topics.sh --bootstrap-server $BS --describe --topic r3                        # Leader · Replicas · Isr · Elr
+kafka-topics.sh --bootstrap-server $BS --describe --under-replicated-partitions     # ISR 이 덜 찬 파티션 (평소엔 빈 출력)
+kafka-topics.sh --bootstrap-server $BS --describe --unavailable-partitions          # 리더 없는 파티션
+kafka-topics.sh --bootstrap-server $BS --create --topic safe --replica-assignment 1:2:3 \
+  --config min.insync.replicas=2                                                     # 복제본 자리를 직접 (첫 번째가 선호 리더)
+kafka-configs.sh --bootstrap-server $BS --alter --entity-type topics --entity-name bill \
+  --add-config min.insync.replicas=2                                                 # 토픽 설정 바꾸기
+kafka-leader-election.sh --bootstrap-server $BS --election-type PREFERRED --all-topic-partitions   # 리더를 선호 리더로
+kafka-leader-election.sh --bootstrap-server $BS --election-type UNCLEAN --topic u --partition 0    # 뒤처진 복제본이라도 리더로 (잃을 수 있음)
+```
+
+- Replicas 의 첫 번째 = 선호 리더 · Isr = 리더를 다 따라온 복제본 · Elr = ISR 에서 빠졌지만 커밋된 것을 다 가진 리더 후보.
+- `min.insync.replicas=2` 에 ISR 이 하나뿐이면 acks=all 쓰기는 `NOT_ENOUGH_REPLICAS` 로 거절됩니다(읽기는 됨).
+
+## 디스크 · 세그먼트 · 컴팩션
+
+```bash
+ls ~/cluster/b1/seg-0                                                   # 파티션 = 폴더 · 세그먼트 = .log · .index · .timeindex
+kafka-dump-log.sh --files ~/cluster/b1/seg-0/00000000000000000000.log | head    # 배치 · 오프셋
+kafka-dump-log.sh --print-data-log --files ~/cluster/b1/seg-0/00000000000000000000.log | head   # 값까지
+kafka-topics.sh --bootstrap-server $BS --create --topic addr --replication-factor 3 \
+  --config cleanup.policy=compact --config segment.ms=10000 --config min.cleanable.dirty.ratio=0.01   # 키마다 마지막 값만
+echo kang:NULL | kafka-console-producer.sh --bootstrap-server $BS --topic addr \
+  --reader-config ~/key.properties --reader-property null.marker=NULL   # 툼스톤 (값 null = 키 지우기)
+```
+
+- 컴팩션 토픽에 키 없는 레코드를 보내면 브로커가 거절합니다(`Compacted topic cannot accept message without key`).
+
+## 파티션 옮기기 (재배치)
+
+```bash
+echo '{"topics":[{"topic":"orders"}],"version":1}' > topics.json
+kafka-reassign-partitions.sh --bootstrap-server $BS --topics-to-move-json-file topics.json \
+  --broker-list 1,2,3 --generate | tee gen.txt                           # 계획만 (옮기지 않음)
+tail -1 gen.txt > plan.json                                              # 마지막 줄 = 제안
+kafka-reassign-partitions.sh --bootstrap-server $BS --reassignment-json-file plan.json \
+  --execute --throttle 1000000                                           # 옮기기 · 복제 1MB/s 까지
+kafka-reassign-partitions.sh --bootstrap-server $BS --reassignment-json-file plan.json --verify   # 끝났나 + 스로틀 풀기
+```
+
+- `--generate` 는 돌릴 때마다 제안이 다를 수 있습니다 — 파일로 남긴 그 제안을 씁니다.
+- `--verify` 가 모두 completed 일 때 스로틀을 풉니다. 끝난 뒤에도 한 번 더 돌려 둡니다.
+
+## 클러스터가 이상할 때 보는 순서
+
+① 누가 꺼졌나(`nodes`) → ② 복제가 덜 됐거나 리더 없는 파티션(`--describe --under-replicated-partitions` · `--unavailable-partitions`) → ③ 그 토픽(`--describe --topic` 의 Leader · Isr · Elr · Configs) → ④ 컨트롤러(`kafka-metadata-quorum.sh … describe --status`) → ⑤ 노드가 찍은 것(`tail -50 ~/cluster/logs/<노드>/server.log`).
