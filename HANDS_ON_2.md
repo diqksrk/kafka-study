@@ -72,6 +72,7 @@ hostname                                                      # 내 아이디
 curl -fsSLO https://raw.githubusercontent.com/diqksrk/kafka-study/main/solutions/ready-2.sh
 bash ready-2.sh                       # 빈 서버면 1 ~ 2분 · 1회차에 쓰던 서버면 몇 초
 source ~/.bashrc
+kafka-topics.sh --bootstrap-server localhost:9092 --list     # 설치 확인 — 실습 7 전에 한 번
 ```
 
 **명령 풀이**
@@ -81,6 +82,7 @@ source ~/.bashrc
 | `curl -fsSLO <주소>` | 파일을 받아 같은 이름으로 저장합니다. `-f` 는 404 같은 실패면 오류 페이지를 저장하지 않고 멈추고, `-sS` 는 진행 막대를 숨기되 오류는 보이고, `-L` 은 주소가 옮겨졌으면 따라갑니다. |
 | `bash ready-2.sh` | 받은 스크립트를 돌립니다. 이미 있는 것(자바 · 카프카 · 포맷 · 켜진 브로커)은 건너뛰므로 몇 번을 돌려도 설치 · 브로커까지는 같은 출발점이 됩니다. |
 | `source ~/.bashrc` | 스크립트가 `~/.bashrc` 에 더한 PATH(`~/kafka/bin`)를 지금 탭에 읽어 들입니다. 새로 여는 탭은 저절로 읽습니다. |
+| `kafka-topics.sh … --list` | 브로커에 있는 토픽 이름을 모두 봅니다. 여기서는 실습 7 에 들어가기 전에 '카프카가 깔렸고(명령을 찾음) 브로커가 localhost:9092 에서 답하는지' 를 눈으로 확인하는 용도 — 에러 없이 프롬프트로 돌아오면 됩니다. 빈 서버면 아무것도 안 나오고, 1회차에 쓰던 서버면 그때 만든 토픽과 `__consumer_offsets`(커밋된 오프셋을 담는 내부 토픽)가 보입니다. `command not found` 면 PATH 를 아직 안 읽은 것(source ~/.bashrc), 브로커가 꺼져 있으면 `Connection to node -1 … could not be established` 를 1분쯤 되풀이하다 `Timed out waiting for a node assignment` 로 끝납니다. |
 
 나와야 할 화면 (예시)
 
@@ -89,12 +91,12 @@ user1
 openjdk version "21.0.13.1" 2026-11-17 LTS            ← == Java 21 아래 · == 줄이 단계마다
    브로커가 localhost:9092 에서 기다립니다            ← == 브로커 켜기 아래
    CommitDemo.java DlqConsumer.java RebalanceDemo.java TickProducer.java TxDemo.java
-준비 끝. 이 탭에서 kafka- 명령이 'command not found' 면: source ~/.bashrc
+[ec2-user@user1 ~]$ kafka-topics.sh … --list   ← 빈 서버면 아무것도 안 나오고 프롬프트로
 ```
 
-**확인** — '브로커가 … 기다립니다' 와 자바 파일 다섯이 보이면 됩니다. 1회차 서버면 '이미 있음' 이 여러 줄 나옵니다.
+**확인** — '브로커가 … 기다립니다' · 자바 파일 다섯 · 마지막 --list 가 에러 없이 프롬프트로 돌아오면 카프카 준비 끝입니다.
 
-**막히면** — curl: (22) 면 주소 오타 · 브로커가 안 뜨면 tail -20 ~/kafka/logs/server.log · 다시 돌려도 됨.
+**막히면** — curl: (22) 면 주소 오타 · not found 면 source ~/.bashrc · 1분 뒤 Timed out 이면 브로커 안 뜸 → ~/kafka/logs/server.log.
 
 - 터미널은 Windows 는 **Windows Terminal + PowerShell**, Mac 은 기본 **터미널**입니다. 새 탭은 Windows `Ctrl+Shift+T`, Mac `Cmd+T` 이고, 새 탭마다 `ssh -F $HOME/kafka-study/ssh_config kafka` (Windows 는 `ssh -F $HOME\kafka-study\ssh_config kafka`) 로 내 서버에 들어갑니다.
 - 실습 0 의 ① 만 내 PC 에서 치고, **나머지 명령은 모두 내 서버 안**(프롬프트 `[ec2-user@내아이디 ~]$`)에서 칩니다.
@@ -589,7 +591,7 @@ java -cp "$HOME/kafka/libs/*" ~/code/RebalanceDemo.java A eager 4   # 탭 ① ·
 | 조각 | 뜻 · 이렇게 치는 이유 |
 |---|---|
 | `RebalanceDemo.java A eager 4` | 한 건 처리에 4초 걸리는 컨슈머. 이때 프로그램이 `max.poll.interval.ms` 를 10초로 줄여 둡니다(기본 5분). 한 번에 받은 3건을 처리하는 12초 동안 poll() 을 못 불러서, 그룹이 이 컨슈머를 죽은 것으로 보고 그룹에서 제외합니다. |
-| `commit failed` | 그룹에서 제외된 뒤의 오프셋 커밋은 브로커가 거절합니다(CommitFailedException). 커밋을 못 했으니 다시 들어와 같은 3건을 또 받습니다 — 끝없는 재처리 반복. |
+| `commit failed` | 그룹에서 제외된 뒤의 오프셋 커밋은 실패합니다(CommitFailedException). 이 실습은 컨슈머가 이미 그룹에서 나간 걸 알고 있어 커밋을 보내기 전에 스스로 실패시킵니다(모르고 보냈다면 브로커가 거절). 커밋을 못 했으니 다시 들어와 같은 3건을 또 받습니다 — 끝없는 재처리 반복. |
 
 나와야 할 화면 (예시)
 

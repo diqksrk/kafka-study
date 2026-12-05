@@ -117,7 +117,7 @@ java -cp "$HOME/kafka/libs/*" ~/code/RebalanceDemo.java A eager 4   # 탭 ① ·
 | 조각 | 뜻 · 이렇게 치는 이유 |
 |---|---|
 | `RebalanceDemo.java A eager 4` | 한 건 처리에 4초 걸리는 컨슈머. 이때 프로그램이 `max.poll.interval.ms` 를 10초로 줄여 둡니다(기본 5분). 한 번에 받은 3건을 처리하는 12초 동안 poll() 을 못 불러서, 그룹이 이 컨슈머를 죽은 것으로 보고 그룹에서 제외합니다. |
-| `commit failed` | 그룹에서 제외된 뒤의 오프셋 커밋은 브로커가 거절합니다(CommitFailedException). 커밋을 못 했으니 다시 들어와 같은 3건을 또 받습니다 — 끝없는 재처리 반복. |
+| `commit failed` | 그룹에서 제외된 뒤의 오프셋 커밋은 실패합니다(CommitFailedException). 이 실습은 컨슈머가 이미 그룹에서 나간 걸 알고 있어 커밋을 보내기 전에 스스로 실패시킵니다(모르고 보냈다면 브로커가 거절). 커밋을 못 했으니 다시 들어와 같은 3건을 또 받습니다 — 끝없는 재처리 반복. |
 
 나와야 할 화면 (예시)
 
