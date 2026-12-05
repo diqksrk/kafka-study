@@ -6,7 +6,7 @@
 #   bash ~/fault-3.sh 3     장애 3 — 브로커 하나가 놀아요 (먼저 끝낸 사람만)
 #
 # 무엇을 망가뜨리는지는 일부러 화면에 찍지 않습니다 — 원인은 실습 가이드의 '보는 순서' 로 찾습니다.
-# 노드 여섯이 모두 켜진 상태(nodes 가 모두 on)에서 시작하세요.
+# 앞 장애에서 꺼 둔 노드가 있으면 먼저 여섯을 다 켜고 시작합니다 — 장애마다 같은 출발점.
 set -uo pipefail
 # shellcheck disable=SC1090
 source "$HOME/cluster/nodes.sh"
@@ -15,6 +15,8 @@ export PATH=$PATH:$HOME/kafka/bin
 quiet() { "$@" > /dev/null 2>&1; }
 make_topic() { kafka-topics.sh --bootstrap-server "$BS" --create --if-not-exists --topic "$@" > /dev/null 2>&1; }
 send() { printf "$2" | kafka-console-producer.sh --bootstrap-server "$BS" --topic "$1" > /dev/null 2>&1; }
+
+case "${1:-}" in 1|2|3) quiet node-up c1 c2 c3 b1 b2 b3 ;; esac
 
 case "${1:-}" in
 1)

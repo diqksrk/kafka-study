@@ -37,7 +37,7 @@ ERROR Error when sending message to topic bill with key: null, value: 2 bytes wi
 
 #### 정답 — 직접 찾아 본 뒤에 읽기
 
-**원인** — bill 토픽의 min.insync.replicas 가 3 — 복제본 셋이 모두 ISR 에 있어야 acks=all 쓰기를 받습니다. b3 가 꺼져 ISR 이 1,2 둘뿐이라 리더가 NOT_ENOUGH_REPLICAS 로 거절합니다. 복제 계수와 같은 min.insync 는 브로커 하나만 내려가도 쓰기를 멈춥니다.
+**원인** — bill 토픽의 min.insync.replicas 가 3 — 복제본 셋이 모두 ISR 에 있어야 acks=all 쓰기를 받습니다. b3 가 꺼져 ISR 이 1,2 둘뿐이라 리더가 NOT_ENOUGH_REPLICAS 로 거절합니다. min.insync 를 복제 계수와 같게 두면 브로커 하나만 내려가도 쓰기가 멈춥니다.
 
 **단서** — 위 화면과 더 쳐 볼 명령에서 볼 곳
 
@@ -129,7 +129,7 @@ kafka-topics.sh --bootstrap-server $BS --describe --topic hot
 
 **확인** — hot 의 여섯 파티션 리더가 브로커 셋에 둘씩 고르게 가면 성공입니다.
 
-**막히면** — Replicas 의 첫 번째와 지금의 Leader 를 파티션마다 견줘 보기 · 이미 고르면 자동 균형이 먼저 고친 것(정답 장의 '다른 방법').
+**막히면** — Replicas 의 첫 번째와 지금의 Leader 를 파티션마다 견줘 보기 · 이미 고르면 자동 균형이 먼저 고친 것(정답 장의 '더 보기').
 
 #### 정답 — 직접 찾아 본 뒤에 읽기
 
@@ -152,7 +152,7 @@ kafka-topics.sh --bootstrap-server $BS --describe --topic hot   # Leader = Repli
 
 **함정** — **재배치로 옮기려 하면** — 복제본은 이미 브로커 셋에 고르게 놓여 있어 옮길 데이터가 없습니다 — 고칠 것은 복제본 자리가 아니라 리더입니다. 재배치는 디스크 · 네트워크를 쓰는 무거운 작업입니다.
 
-**더 보기** — **기다려도 풀립니다** — auto.leader.rebalance.enable(기본 true) — 컨트롤러가 300초마다 보고, 선호 리더가 아닌 리더가 브로커당 10% 를 넘으면 선호 리더 선출을 합니다. 손대기 전에 먼저 고쳐지기도 합니다.
+**더 보기** — **기다려도 풀립니다** — auto.leader.rebalance.enable(기본 true) — 컨트롤러가 300초마다 리더가 선호 리더가 아닌 파티션을 찾아, 선호 리더가 ISR 에 있으면 되돌립니다. 손대기 전에 먼저 고쳐지기도 합니다.
 
 **현업에서** — 자동 균형은 켜 둔 채, 롤링 재시작 뒤처럼 바로 고르게 해야 할 때는 선호 리더 선출을 손으로 돌립니다. 브로커별 리더 수는 4회차의 지표로 봅니다.
 

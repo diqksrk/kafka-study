@@ -208,7 +208,11 @@ kafka-console-consumer.sh --bootstrap-server $BS --topic addr --from-beginning \
 나와야 할 화면 (예시)
 
 ```text
-(screen-TBD)
+Partition:0     Offset:2        kim     daegu
+Partition:0     Offset:4        han     ulsan
+Partition:0     Offset:5        kang    suwon
+Partition:0     Offset:6        lee     jeju
+Partition:0     Offset:7        kang    null
 ```
 
 **확인** — kang 의 마지막 값이 null 로 보이면 됩니다. delete.retention.ms(기본 1일)가 지나면 그 툼스톤도 정리됩니다.
