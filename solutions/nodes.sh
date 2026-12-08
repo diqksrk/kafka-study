@@ -1,4 +1,4 @@
-# 카프카 스터디 3회차 — 노드 여섯 도우미 (ready-3.sh 가 ~/cluster/nodes.sh 로 복사하고 ~/.bashrc 에서 읽음)
+# 카프카 스터디 3회차 — 노드 여섯 헬퍼 (ready-3.sh 가 ~/cluster/nodes.sh 로 복사하고 ~/.bashrc 에서 읽음)
 #
 #   node-up c1 c2 c3     켜기 (포트가 열릴 때까지 기다림)
 #   node-down b2         정상 종료 — kafka-server-stop.sh 와 같은 TERM 신호, 프로세스가 사라질 때까지 기다림

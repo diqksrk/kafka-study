@@ -1,10 +1,10 @@
-# 실습 18. 장애 찾기
+# 실습 16. 장애 찾기
 
-장애 스크립트(`~/fault-3.sh`)로 장애를 띄우고 **원인을 각자 찾습니다.** 보는 순서는 맨 뒤 '클러스터가 이상할 때 보는 순서' 에 있습니다. 시작 전에 `nodes` 로 여섯이 다 on 인지 보고, 아니면 `node-up` 으로 켭니다. 원인을 한 줄로 말할 수 있으면 성공이고, 고치기까지 해 보면 더 좋습니다. 장애 3 은 1 · 2 를 먼저 끝냈을 때 해 봅니다. 장애마다 바로 뒤에 **정답**이 있습니다 — 먼저 직접 찾아 본 뒤에 보세요.
+장애 스크립트(`~/fault-3.sh`)로 장애를 띄우고 **원인을 각자 찾습니다.** 보는 순서는 맨 뒤 '클러스터가 이상할 때 보는 순서' 에 있습니다. 시작 전에 `nodes` 로 여섯이 다 on 인지 보고, 아니면 `node-up` 으로 켭니다. 원인을 한 줄로 말할 수 있으면 성공이고, 고치기까지 해 보면 더 좋습니다. 장애마다 바로 뒤에 **정답**이 있습니다 — 먼저 직접 찾아 본 뒤에 보세요.
 
 명령은 모두 **내 서버 안**(프롬프트 `[ec2-user@내아이디 ~]$`)에서 칩니다. 아직 서버에 안 들어갔으면 [접속 가이드](../../docs/CONNECT.md) 부터. 단계마다 **할 일 → 명령 → 나와야 할 화면(예시) → 확인** 순서이고, 원인을 직접 찾는 실습이라 명령 풀이는 싣지 않습니다. 장애마다 바로 아래에 정답이 있습니다 — 직접 찾아 본 뒤에 읽으세요. 화면의 오프셋 · ID · 시각은 사람마다 다릅니다.
 
-> **노드 여섯이 아직 없거나 클러스터가 망가졌으면** — 내 서버에서 아래 세 줄로 여섯을 처음부터 포맷하고 켠 뒤 실습 18 을 시작합니다([solutions/ready-3.sh](../../solutions/ready-3.sh) · `--fresh` = 노드 여섯의 데이터를 지우고 다시 · 1 ~ 2분).
+> **노드 여섯이 아직 없거나 클러스터가 망가졌으면** — 내 서버에서 아래 세 줄로 여섯을 처음부터 포맷하고 켠 뒤 실습 16 을 시작합니다([solutions/ready-3.sh](../../solutions/ready-3.sh) · `--fresh` = 노드 여섯의 데이터를 지우고 다시 · 1 ~ 2분).
 >
 > ```bash
 > curl -fsSLO https://raw.githubusercontent.com/diqksrk/kafka-study/main/solutions/ready-3.sh
@@ -106,56 +106,6 @@ kafka-console-consumer.sh --bootstrap-server $BS --topic ledger --from-beginning
 
 **현업에서** — 복제 계수 3 · min.insync 2 로 두어 커밋된 데이터가 늘 둘 이상에 있게 하고, 오프라인 파티션이 하나라도 생기면 바로 알림이 가게 합니다(지표는 4회차).
 
-### 장애 3 브로커 하나가 놀아요 (먼저 끝났으면 · 원인은 각자)
-
-장애 스크립트 3 을 돌리고 hot 토픽을 봅니다. 브로커 하나가 일을 받지 않는 이유를 찾아 고칩니다.
-
-```bash
-bash ~/fault-3.sh 3
-kafka-topics.sh --bootstrap-server $BS --describe --topic hot
-```
-
-나와야 할 화면 (예시)
-
-```text
-장애 3 준비 끝 — hot 토픽을 보내고 읽는 일이 브로커마다 고르게 가는지 보세요
-        Topic: hot  Partition: 0  Leader: 2  Replicas: 2,3,1  Isr: 1,2,3  …
-        Topic: hot  Partition: 1  Leader: 1  Replicas: 3,1,2  Isr: 1,2,3  …
-        Topic: hot  Partition: 2  Leader: 1  Replicas: 1,2,3  Isr: 1,2,3  …
-        Topic: hot  Partition: 3  Leader: 1  Replicas: 1,3,2  Isr: 1,2,3  …
-        Topic: hot  Partition: 4  Leader: 2  Replicas: 3,2,1  Isr: 1,2,3  …
-        Topic: hot  Partition: 5  Leader: 2  Replicas: 2,1,3  Isr: 1,2,3  …
-```
-
-**확인** — hot 의 여섯 파티션 리더가 브로커 셋에 둘씩 고르게 가면 성공입니다.
-
-**막히면** — Replicas 의 첫 번째와 지금의 Leader 를 파티션마다 견줘 보기 · 이미 고르면 자동 균형이 먼저 고친 것(정답 장의 '더 보기').
-
-#### 정답 — 직접 찾아 본 뒤에 읽기
-
-**원인** — b3 를 껐다 켜는 동안 b3 가 리더이던 파티션의 리더가 1 · 2 로 넘어갔고, b3 가 돌아와도 리더는 저절로 바로 되돌아오지 않습니다. 그래서 hot 의 리더가 1 · 2 에만 셋씩 있어 쓰기 · 읽기가 두 브로커에 몰리고, b3 는 팔로워 일만 합니다.
-
-**단서** — 위 화면과 더 쳐 볼 명령에서 볼 곳
-
-```text
-        Topic: hot  Partition: 1  Leader: 1  Replicas: 3,1,2  Isr: 1,2,3      ← 첫 번째(3)가 리더가 아님
-        Topic: hot  Partition: 4  Leader: 2  Replicas: 3,2,1  Isr: 1,2,3      ← 첫 번째(3)가 리더가 아님
-      3 Leader: 1   ·   3 Leader: 2      ← … | grep -o 'Leader: [0-9]' | sort | uniq -c · 3 이 없음
-```
-
-**고치기**
-
-```bash
-kafka-leader-election.sh --bootstrap-server $BS --election-type PREFERRED --all-topic-partitions
-kafka-topics.sh --bootstrap-server $BS --describe --topic hot   # Leader = Replicas 첫 번째면 성공
-```
-
-**함정** — **재배치로 옮기려 하면** — 복제본은 이미 브로커 셋에 고르게 놓여 있어 옮길 데이터가 없습니다 — 고칠 것은 복제본 자리가 아니라 리더입니다. 재배치는 디스크 · 네트워크를 쓰는 무거운 작업입니다.
-
-**더 보기** — **기다려도 풀립니다** — auto.leader.rebalance.enable(기본 true) — 컨트롤러가 300초마다 리더가 선호 리더가 아닌 파티션을 찾아, 선호 리더가 ISR 에 있으면 되돌립니다. 손대기 전에 먼저 고쳐지기도 합니다.
-
-**현업에서** — 자동 균형은 켜 둔 채, 롤링 재시작 뒤처럼 바로 고르게 해야 할 때는 선호 리더 선출을 손으로 돌립니다. 브로커별 리더 수는 4회차의 지표로 봅니다.
-
 ## 클러스터가 이상할 때 보는 순서
 
 위에서부터 차례로 봅니다. 명령은 모두 내 서버 안에서 칩니다.
@@ -177,7 +127,6 @@ kafka-topics.sh --bootstrap-server $BS --describe --topic hot   # Leader = Repli
 | `Elr: 3` | ISR 에서 빠졌지만 커밋된 것을 다 가진 리더 후보(ELR) |
 | `Connection to node -2 (localhost/127.0.0.1:9092) could not be established` | 그 주소의 노드(여기선 `b2`)가 꺼져 있음 — 도구는 다음 주소로 넘어감 |
 | `Truncating … below high watermark` | 언클린 선출 뒤 돌아온 복제본이 커밋됐던 레코드까지 잘라냄 |
-| `is still in progress.` | 재배치가 아직 — 잠시 뒤 다시 `--verify` |
 | `PreferredLeaderNotAvailableException` | 선호 리더 브로커가 꺼져 있거나 아직 ISR 밖 — 켜고 따라잡은 뒤 다시 |
 
-[← 실습 17](../17-reassign/README.md) · [전체 한 장으로 보기 — HANDS_ON_3.md](../../HANDS_ON_3.md)
+[← 실습 15](../15-durability/README.md) · [전체 한 장으로 보기 — HANDS_ON_3.md](../../HANDS_ON_3.md)

@@ -28,7 +28,7 @@ kafka-topics.sh --bootstrap-server $BS --describe --topic r3
 | 조각 | 뜻 · 이렇게 치는 이유 |
 |---|---|
 | `--partitions 3 --replication-factor 3` | 파티션 셋 · 파티션마다 복제본 셋(브로커 셋 모두에 하나씩). 복제 계수(replication factor)를 안 주면 브로커 설정 `default.replication.factor`(기본 1)를 씁니다. |
-| `--bootstrap-server $BS` | `$BS` 는 도우미가 정해 둔 브로커 셋 주소(`localhost:9091,localhost:9092,localhost:9093`)입니다. 도구는 이 중 붙는 것 하나에서 클러스터 정보를 받으므로, 브로커 하나가 꺼져 있어도 다른 주소로 이어집니다 — 그때 꺼진 주소에 대한 WARN 줄이 먼저 나옵니다. |
+| `--bootstrap-server $BS` | `$BS` 는 헬퍼가 정해 둔 브로커 셋 주소(`localhost:9091,localhost:9092,localhost:9093`)입니다. 도구는 이 중 붙는 것 하나에서 클러스터 정보를 받으므로, 브로커 하나가 꺼져 있어도 다른 주소로 이어집니다 — 그때 꺼진 주소에 대한 WARN 줄이 먼저 나옵니다. |
 | `seq 1 1000 \| kafka-console-producer.sh` | 1 ~ 1000 을 한 줄에 하나씩 보냅니다. 키가 없으면 배치 단위로 파티션을 고르므로(1회차 스티키 파티셔너) 한 파티션에 몰려 들어가도 이상한 게 아닙니다. |
 | `--max-messages 3` | 세 건 읽고 끝. 여기서는 읽는 것 자체보다, 그룹 오프셋을 담는 내부 토픽 `__consumer_offsets` 를 브로커 셋이 다 켜진 지금 만들어 두려는 것입니다 — 처음 읽는 순간 복제본 셋으로 만들어집니다. |
 | `--describe --topic r3` | 파티션마다 `Leader`(리더 브로커) · `Replicas`(복제본을 가진 브로커 · 첫 번째가 선호 리더) · `Isr`(리더를 따라와 있는 복제본) · `Elr` · `LastKnownElr`(실습 15) 를 보입니다. `Configs: min.insync.replicas=1` 은 클러스터 기본값이 붙어 나온 것. |
@@ -63,7 +63,7 @@ kafka-get-offsets.sh --bootstrap-server $BS --topic r3
 
 | 조각 | 뜻 · 이렇게 치는 이유 |
 |---|---|
-| `node-down b2` | 도우미 — `kill -TERM` 으로 정상 종료하고 프로세스가 사라질 때까지 기다립니다(`kafka-server-stop.sh` 와 같은 신호). 정상 종료하는 브로커는 꺼지기 전에 컨트롤러에 알려, 자기가 리더인 파티션을 다른 ISR 로 먼저 넘깁니다. |
+| `node-down b2` | 헬퍼 — `kill -TERM` 으로 정상 종료하고 프로세스가 사라질 때까지 기다립니다(`kafka-server-stop.sh` 와 같은 신호). 정상 종료하는 브로커는 꺼지기 전에 컨트롤러에 알려, 자기가 리더인 파티션을 다른 ISR 로 먼저 넘깁니다. |
 | `--under-replicated-partitions` | 복제가 덜 된 파티션(URP — ISR 이 Replicas 보다 적은 것)만 보입니다. `\| wc -l` 로 줄 수를 세면 꺼진 b2 가 가졌던 복제본 수 — 평소엔 0 이어야 합니다. |
 | `seq 1001 1010 \| kafka-console-producer.sh` | b2 가 꺼진 채로 10건을 더 보냅니다. 리더는 이미 켜진 브로커에 있으므로 됩니다. 앞에 꺼진 9092 에 대한 WARN 두 줄이 먼저 나옵니다. |
 | `kafka-get-offsets.sh` | 파티션마다 로그 끝 오프셋(LEO)을 `토픽:파티션:LEO` 로. 셋을 더하면 지금까지 들어간 건수입니다. |
@@ -79,7 +79,7 @@ r3:0:0   ·   r3:1:10   ·   r3:2:1000                   ← 합 1010 — 보내
 
 **확인** — 2 가 리더이던 파티션의 리더가 바뀌고, Isr 에서 2 가 빠지고, 보내기가 되면 됩니다.
 
-**막히면** — WARN Connection to node -2 는 꺼진 b2(9092)에 먼저 붙어 보다 다음 주소로 간 것 — 그대로 둬도 됨.
+**막히면** — WARN Connection to node -2 는 꺼진 b2(9092)에 먼저 연결을 시도했다가 다음 주소로 넘어간 것 — 그대로 둬도 됨.
 
 ### ③ 다시 켜도 리더는 안 돌아온다
 
@@ -110,7 +110,7 @@ Successfully completed leader election (PREFERRED) for partitions __consumer_off
 
 **확인** — 선출 뒤 세 파티션 모두 Leader 가 Replicas 의 첫 번째와 같으면 됩니다.
 
-**막히면** — 선출이 아무것도 안 찍으면 이미 모두 선호 리더 — 자동 균형(300초마다)이 먼저 되돌린 것 · Isr 에 2 가 아직 없으면 몇 초 더.
+**막히면** — 선출이 아무것도 안 찍으면 이미 모두 선호 리더 — 자동 리더 리밸런싱(300초마다)이 먼저 되돌린 것 · Isr 에 2 가 아직 없으면 몇 초 더.
 
 ### ④ 강제 종료하면 몇 초 동안
 
@@ -126,7 +126,7 @@ node-up b3                         # 탭 ① · 바뀐 걸 본 뒤 · 탭 ② �
 
 | 조각 | 뜻 · 이렇게 치는 이유 |
 |---|---|
-| `watch -n 1 "…"` | 따옴표 속 명령을 1초마다 다시 돌려 화면을 새로 그립니다(Ctrl+C 로 끝). 명령이 뜨는 데 몇 초 걸려 실제로는 2 ~ 3초마다 바뀝니다. |
+| `watch -n 1 "…"` | 따옴표 속 명령을 1초마다 다시 돌려 화면을 새로 그립니다(Ctrl+C 로 끝). 명령마다 JVM 이 뜨는 데 몇 초 걸려 실제로는 2 ~ 3초마다 바뀝니다. |
 | `2>/dev/null` | 에러 출력(WARN 줄)을 버립니다 — watch 화면이 꺼진 브로커 WARN 으로 어지러워지지 않게. |
 | `node-kill b3` | b3 를 `kill -9` 로 죽입니다. 정상 종료와 달리 컨트롤러에 알리지 못하므로, 컨트롤러는 하트비트가 끊긴 지 9초(broker.session.timeout.ms)가 지나야 b3 를 펜싱하고 리더를 옮깁니다 — 그동안 b3 가 리더인 파티션은 쓰고 읽을 수 없습니다. |
 | `node-up b3` | 다시 켭니다. 새로 등록하고 메타데이터를 따라잡으면 펜싱이 풀리고, 팔로워로 데이터를 따라잡으면 ISR 에 다시 듭니다. |
@@ -142,6 +142,6 @@ b3 켜짐 (포트 9093 · 3초)
 
 **확인** — Leader: 3 이 몇 초 남았다가 다른 브로커로 바뀌면 됩니다. 정상 종료(②)는 끄기 전에 넘겨서 이 틈이 없었습니다.
 
-**막히면** — watch: command not found 면 탭 ② 대신 describe 를 몇 번 손으로 · 화면이 2 ~ 3초마다 바뀌는 것은 명령이 뜨는 시간.
+**막히면** — watch: command not found 면 탭 ② 대신 describe 를 몇 번 직접 · 화면이 2 ~ 3초마다 바뀌는 것은 명령마다 JVM 이 뜨는 시간.
 
 [← 실습 13](../13-cluster/README.md) · [전체 한 장으로 보기 — HANDS_ON_3.md](../../HANDS_ON_3.md) · [실습 15 →](../15-durability/README.md)

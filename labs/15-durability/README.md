@@ -27,9 +27,9 @@ kafka-topics.sh --bootstrap-server $BS --describe --topic safe
 
 | 조각 | 뜻 · 이렇게 치는 이유 |
 |---|---|
-| `--replica-assignment 1:2:3` | 복제본을 놓을 브로커를 손으로 정합니다. `:` 는 한 파티션의 복제본 사이, `,` 는 파티션 사이 — `1:2:3` 은 '파티션 하나 · 복제본 1,2,3'. 첫 번째(1)가 선호 리더라 늘 켜 둘 b1 이 리더가 됩니다. 이 옵션을 쓰면 `--partitions` · `--replication-factor` 는 주지 않습니다. |
+| `--replica-assignment 1:2:3` | 복제본을 놓을 브로커를 직접 정합니다. `:` 는 한 파티션의 복제본 사이, `,` 는 파티션 사이 — `1:2:3` 은 '파티션 하나 · 복제본 1,2,3'. 첫 번째(1)가 선호 리더라 늘 켜 둘 b1 이 리더가 됩니다. 이 옵션을 쓰면 `--partitions` · `--replication-factor` 는 주지 않습니다. |
 | `--config min.insync.replicas=2` | 이 토픽만의 설정 — acks=all 쓰기를 받으려면 ISR 이 최소 둘이어야 합니다. ISR 이 하나로 줄면 리더는 쓰기를 거절합니다(읽기는 됨). 클러스터 기본값은 1 입니다. |
-| `--bootstrap-server $BS` | `$BS` 는 도우미가 정해 둔 브로커 셋 주소(`localhost:9091,localhost:9092,localhost:9093`)입니다. 도구는 이 중 붙는 것 하나에서 클러스터 정보를 받으므로, 브로커 하나가 꺼져 있어도 다른 주소로 이어집니다 — 그때 꺼진 주소에 대한 WARN 줄이 먼저 나옵니다. |
+| `--bootstrap-server $BS` | `$BS` 는 헬퍼가 정해 둔 브로커 셋 주소(`localhost:9091,localhost:9092,localhost:9093`)입니다. 도구는 이 중 붙는 것 하나에서 클러스터 정보를 받으므로, 브로커 하나가 꺼져 있어도 다른 주소로 이어집니다 — 그때 꺼진 주소에 대한 WARN 줄이 먼저 나옵니다. |
 | `printf 's1\ns2\ns3\n' \|` | 세 줄을 만들어 콘솔 프로듀서에 넘깁니다 — 한 줄이 레코드 하나. 콘솔 프로듀서는 기본 acks=all 로 보냅니다. |
 
 나와야 할 화면 (예시)
@@ -114,7 +114,7 @@ Topic: u  TopicId: mdJeVjlvQNW44GnZe8kDAg  PartitionCount: 1  ReplicationFactor:
 
 ### ④ 언클린 선출 — 그 사이 것을 잃는다
 
-뒤처진 b3 를 손으로 리더로 세우고(언클린) 한 건 더 쓴 뒤, b2 를 켜서 무엇이 남는지 봅니다.
+뒤처진 b3 를 수동으로 리더로 세우고(언클린) 한 건 더 쓴 뒤, b2 를 켜서 무엇이 남는지 봅니다.
 
 ```bash
 kafka-leader-election.sh --bootstrap-server $BS --election-type UNCLEAN --topic u --partition 0
@@ -127,7 +127,7 @@ kafka-console-consumer.sh --bootstrap-server $BS --topic u --from-beginning --ma
 
 | 조각 | 뜻 · 이렇게 치는 이유 |
 |---|---|
-| `--election-type UNCLEAN --topic u --partition 0` | 그 파티션 하나에서만 언클린 리더 선출을 손으로 합니다 — ISR · ELR 밖의 살아 있는 복제본(3)을 리더로 세웁니다. 설정(`unclean.leader.election.enable`)을 켜 두지 않고 그때만 하는 방법입니다. |
+| `--election-type UNCLEAN --topic u --partition 0` | 그 파티션 하나에서만 언클린 리더 선출을 수동으로 합니다 — ISR · ELR 밖의 살아 있는 복제본(3)을 리더로 세웁니다. 설정(`unclean.leader.election.enable`)을 켜 두지 않고 그때만 하는 방법입니다. |
 | `echo n7 \| …` | 새 리더 3 에 한 건 씁니다. 3 의 로그는 u1 · u2 · u3 · n7. |
 | `grep 'below high watermark'` | 다시 켜진 b2 의 로그에서 잘라낸 줄을 찾습니다. 2 는 새 리더 3 에게 리더 에포크로 '어디까지 같은가' 를 묻고, 그 뒤(u4 ~ u6)를 지웁니다 — HW 6 아래, 곧 커밋됐던 것까지 지운다는 경고입니다. |
 | `--max-messages 4` | 네 건 읽고 끝 — u1 u2 u3 n7. |
@@ -143,6 +143,6 @@ u1   ·   u2   ·   u3   ·   n7   ·   Processed a total of 4 messages        �
 
 **확인** — 읽은 네 건에 u4 ~ u6 이 없으면 됩니다. 커밋까지 됐던(HW 6 아래) 세 건이 언클린 선출로 영영 사라졌습니다.
 
-**막히면** — grep 에 아무것도 없으면 b2 가 아직 따라붙는 중 — 몇 초 뒤 다시 · 읽기가 4건에서 안 끝나면 Ctrl+C.
+**막히면** — grep 에 아무것도 없으면 b2 가 아직 따라잡는 중 — 몇 초 뒤 다시 · 읽기가 4건에서 안 끝나면 Ctrl+C.
 
-[← 실습 14](../14-leader/README.md) · [전체 한 장으로 보기 — HANDS_ON_3.md](../../HANDS_ON_3.md) · [실습 16 →](../16-storage/README.md)
+[← 실습 14](../14-leader/README.md) · [전체 한 장으로 보기 — HANDS_ON_3.md](../../HANDS_ON_3.md) · [실습 16 →](../16-fix-it/README.md)

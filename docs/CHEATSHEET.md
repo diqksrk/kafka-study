@@ -152,9 +152,9 @@ kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic jobs-dlt --f
 
 # 3회차에 더한 명령
 
-3회차 명령은 모두 `$BS`(브로커 셋 주소 `localhost:9091,localhost:9092,localhost:9093`) · `$CS`(컨트롤러 셋 주소 `localhost:9191,…`)를 씁니다. 둘 다 `ready-3.sh` 가 받아 둔 도우미(`~/cluster/nodes.sh`)가 정합니다.
+3회차 명령은 모두 `$BS`(브로커 셋 주소 `localhost:9091,localhost:9092,localhost:9093`) · `$CS`(컨트롤러 셋 주소 `localhost:9191,…`)를 씁니다. 둘 다 `ready-3.sh` 가 받아 둔 헬퍼(`~/cluster/nodes.sh`)가 정합니다.
 
-## 노드 켜고 끄기 (도우미)
+## 노드 켜고 끄기 (헬퍼)
 
 ```bash
 nodes                   # 여섯 노드의 on · off  (c1 ~ c3 컨트롤러 · b1 ~ b3 브로커)
@@ -200,35 +200,6 @@ kafka-leader-election.sh --bootstrap-server $BS --election-type UNCLEAN --topic 
 
 - Replicas 의 첫 번째 = 선호 리더 · Isr = 리더를 다 따라온 복제본 · Elr = ISR 에서 빠졌지만 커밋된 것을 다 가진 리더 후보.
 - `min.insync.replicas=2` 에 ISR 이 하나뿐이면 acks=all 쓰기는 `NOT_ENOUGH_REPLICAS` 로 거절됩니다(읽기는 됨).
-
-## 디스크 · 세그먼트 · 컴팩션
-
-```bash
-ls ~/cluster/b1/seg-0                                                   # 파티션 = 폴더 · 세그먼트 = .log · .index · .timeindex
-kafka-dump-log.sh --files ~/cluster/b1/seg-0/00000000000000000000.log | head    # 배치 · 오프셋
-kafka-dump-log.sh --print-data-log --files ~/cluster/b1/seg-0/00000000000000000000.log | head   # 값까지
-kafka-topics.sh --bootstrap-server $BS --create --topic addr --replication-factor 3 \
-  --config cleanup.policy=compact --config segment.ms=10000 --config min.cleanable.dirty.ratio=0.01   # 키마다 마지막 값만
-echo kang:NULL | kafka-console-producer.sh --bootstrap-server $BS --topic addr \
-  --reader-config ~/key.properties --reader-property null.marker=NULL   # 툼스톤 (값 null = 키 지우기)
-```
-
-- 컴팩션 토픽에 키 없는 레코드를 보내면 브로커가 거절합니다(`Compacted topic cannot accept message without key`).
-
-## 파티션 옮기기 (재배치)
-
-```bash
-echo '{"topics":[{"topic":"orders"}],"version":1}' > topics.json
-kafka-reassign-partitions.sh --bootstrap-server $BS --topics-to-move-json-file topics.json \
-  --broker-list 1,2,3 --generate | tee gen.txt                           # 계획만 (옮기지 않음)
-tail -1 gen.txt > plan.json                                              # 마지막 줄 = 제안
-kafka-reassign-partitions.sh --bootstrap-server $BS --reassignment-json-file plan.json \
-  --execute --throttle 1000000                                           # 옮기기 · 복제 1MB/s 까지
-kafka-reassign-partitions.sh --bootstrap-server $BS --reassignment-json-file plan.json --verify   # 끝났나 + 스로틀 풀기
-```
-
-- `--generate` 는 돌릴 때마다 제안이 다를 수 있습니다 — 파일로 남긴 그 제안을 씁니다.
-- `--verify` 가 모두 completed 일 때 스로틀을 풉니다. 끝난 뒤에도 한 번 더 돌려 둡니다.
 
 ## 클러스터가 이상할 때 보는 순서
 

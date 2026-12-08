@@ -3,12 +3,12 @@
 #
 #   curl -fsSLO https://raw.githubusercontent.com/diqksrk/kafka-study/main/solutions/ready-3.sh
 #   bash ready-3.sh             # 빈 서버면 1 ~ 2분, 1 · 2회차에 쓰던 서버면 몇 초
-#   source ~/.bashrc            # 지금 탭에서 kafka- 명령 · 도우미(node-up …)를 쓰려면 (새 탭은 저절로)
+#   source ~/.bashrc            # 지금 탭에서 kafka- 명령 · 헬퍼(node-up …)를 쓰려면 (새 탭은 저절로)
 #
-# - 빈 서버면: 1회차 실습 1 과 같은 명령으로 Java 21 · 카프카 4.4.0 을 깝니다. 있으면 건너뜁니다.
+# - 빈 서버면: 1회차 실습 1 과 같은 명령으로 Java 21 · 카프카 4.4.0 을 설치합니다. 있으면 건너뜁니다.
 # - 1 · 2회차 브로커(하나짜리)가 켜져 있으면 끕니다 — 포트 9092 · 9093 을 오늘 노드가 씁니다. 데이터(~/kafka-data)는 그대로.
-# - ~/cluster 에 노드 여섯(컨트롤러 c1 ~ c3 · 브로커 b1 ~ b3)의 설정 파일과 도우미(nodes.sh)를 만들고,
-#   ~/fault-3.sh(실습 18 장애 만들기)를 받습니다. 노드를 포맷하고 켜는 것은 실습 13 에서 직접 합니다.
+# - ~/cluster 에 노드 여섯(컨트롤러 c1 ~ c3 · 브로커 b1 ~ b3)의 설정 파일과 헬퍼(nodes.sh)를 만들고,
+#   ~/fault-3.sh(실습 16 장애 만들기)를 받습니다. 노드를 포맷하고 켜는 것은 실습 13 에서 직접 합니다.
 # - 여러 번 돌려도 됩니다. 이미 포맷한 노드의 데이터는 건드리지 않습니다.
 #
 #   bash ready-3.sh --fresh     # 노드 여섯을 지우고 처음부터 포맷 · 켜기까지 한 번에 (실습 13 을 건너뛰거나 클러스터가 망가졌을 때)
@@ -39,7 +39,7 @@ else
   cd "$HOME"
   [ -s "$TGZ" ] || curl -fsSO "$URL" || curl -fsSO "$URL_OLD"
   if [ "$(sha512sum "$TGZ" | cut -c1-16)" != "$SHA16" ]; then
-    echo "   지문이 다릅니다 — rm ~/$TGZ 후 다시 돌리기"; exit 1
+    echo "   체크섬이 다릅니다 — rm ~/$TGZ 후 다시 돌리기"; exit 1
   fi
   tar -xzf "$TGZ"
   mv kafka_2.13-4.4.0 "$HOME/kafka"
@@ -80,11 +80,11 @@ for i in 1 2 3; do
 done
 echo "   $(cd "$CL" && ls *.properties | tr '\n' ' ')"
 
-step "도우미 (node-up · node-down · node-kill · nodes · \$BS) · 장애 스크립트"
+step "헬퍼 (node-up · node-down · node-kill · nodes · \$BS) · 장애 스크립트"
 curl -fsSL -o "$CL/nodes.sh" "$RAW/solutions/nodes.sh"
 curl -fsSL -o "$HOME/fault-3.sh" "$RAW/solutions/fault-3.sh"
 grep -q 'cluster/nodes.sh' "$HOME/.bashrc" || echo '[ -f ~/cluster/nodes.sh ] && source ~/cluster/nodes.sh' >> "$HOME/.bashrc"
-# 1회차 설정 파일 둘 (보낼 때 키:값 / 읽을 때 파티션 · 오프셋 · 키 보이기) — 실습 16 이 씀
+# 1회차 설정 파일 둘 (보낼 때 키:값 / 읽을 때 파티션 · 오프셋 · 키 보이기) — 4회차 컴팩션 실습이 씀 (3회차 실습은 안 씀)
 printf "parse.key=true\nkey.separator=:\n" > "$HOME/key.properties"
 printf "print.partition=true\nprint.offset=true\nprint.key=true\n" > "$HOME/show.properties"
 echo "   ~/cluster/nodes.sh · ~/fault-3.sh · ~/key.properties · ~/show.properties"

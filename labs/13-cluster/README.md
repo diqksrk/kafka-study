@@ -4,7 +4,7 @@
 
 명령은 모두 **내 서버 안**(프롬프트 `[ec2-user@내아이디 ~]$`)에서 칩니다. 아직 서버에 안 들어갔으면 [접속 가이드](../../docs/CONNECT.md) 부터. 단계마다 **할 일 → 명령 → 나와야 할 화면(예시) → 확인** 순서이고, 명령 아래 **명령 풀이** 표(조각마다 뜻 · 이렇게 치는 이유)가 있습니다. 화면의 오프셋 · ID · 시각은 사람마다 다릅니다.
 
-> **처음이거나 서버가 새것이면** — 내 서버에서 아래 세 줄(실습 0 ② 와 같음)로 자바 · 카프카 · 노드 여섯 설정 · 도우미를 갖춘 뒤 실습 13 을 시작합니다([solutions/ready-3.sh](../../solutions/ready-3.sh) · 이미 있는 것은 건너뜀).
+> **처음이거나 서버가 새것이면** — 내 서버에서 아래 세 줄(실습 0 ② 와 같음)로 자바 · 카프카 · 노드 여섯 설정 · 헬퍼를 갖춘 뒤 실습 13 을 시작합니다([solutions/ready-3.sh](../../solutions/ready-3.sh) · 이미 있는 것은 건너뜀).
 >
 > ```bash
 > curl -fsSLO https://raw.githubusercontent.com/diqksrk/kafka-study/main/solutions/ready-3.sh
@@ -26,7 +26,7 @@ grep quorum ~/cluster/b1.properties                # 여섯 모두 같은 줄
 
 | 조각 | 뜻 · 이렇게 치는 이유 |
 |---|---|
-| `ls ~/cluster` | 노드마다 설정 파일 하나(`c1.properties` …)와 도우미 `nodes.sh`, 로그 폴더 `logs` 가 있습니다. 데이터 폴더(`c1` · `b1` …)는 다음 단계의 포맷이 만듭니다. |
+| `ls ~/cluster` | 노드마다 설정 파일 하나(`c1.properties` …)와 헬퍼 `nodes.sh`, 로그 폴더 `logs` 가 있습니다. 데이터 폴더(`c1` · `b1` …)는 다음 단계의 포맷이 만듭니다. |
 | `diff -y -W 104 --suppress-common-lines` | 두 파일을 나란히(`-y`) 놓고 다른 줄만(`--suppress-common-lines`) 보입니다. `-W 104` 는 한 줄 폭 — 줄이 잘리지 않을 만큼. 다른 줄은 역할(`process.roles`) · 번호(`node.id`) · 받는 주소(`listeners` · `advertised.listeners`) · 데이터 폴더(`log.dirs`) 다섯뿐입니다. |
 | `process.roles=controller / broker` | 이 프로세스가 하는 일. `controller` 는 메타데이터를 정하고 기록하는 일만, `broker` 는 토픽 데이터를 받는 일만 합니다. `broker,controller` 로 둘 다 하게 할 수도 있지만(겸용 · 1 · 2회차 서버가 그랬음) 오늘은 나눕니다. |
 | `listeners=CONTROLLER://:9191` | 이 노드가 요청을 받는 주소. 컨트롤러는 `CONTROLLER` 라는 이름의 리스너 하나, 브로커는 `PLAINTEXT` 하나를 엽니다. `advertised.listeners` 는 남에게 '나는 여기로 오라' 고 알리는 주소입니다. |
@@ -66,7 +66,7 @@ cd ~
 | `CID=$(…); echo $CID` | 명령의 출력을 셸 변수 `CID` 에 담고 보여 줍니다. 아래 줄들이 `$CID` 로 같은 값을 씁니다 — 탭을 닫으면 변수는 사라집니다. |
 | `kafka-storage.sh format -t $CID -c <설정>` | 그 노드의 데이터 폴더(`log.dirs`)를 만들고 `meta.properties`(클러스터 ID · node.id)를 적습니다. 카프카는 포맷 안 된 폴더로는 켜지지 않습니다 — 빈 디스크로 켜진 컨트롤러가 메타데이터를 잃은 채 투표하는 일을 막으려는 것입니다. |
 | `--standalone` | 첫 컨트롤러를 '투표자 하나뿐인 쿼럼' 으로 포맷합니다. 켜면 혼자 과반이라 바로 액티브가 됩니다. 4.4 문서가 권하는 방법 — 하나로 시작하고 나머지를 더합니다. |
-| `--no-initial-controllers` | 나중에 더할 컨트롤러로 포맷합니다. 켜지면 투표권 없이 관찰자로 시작하고, `add-controller` 로 투표자가 됩니다. |
+| `--no-initial-controllers` | 나중에 더할 컨트롤러로 포맷합니다. 켜지면 투표권 없이 옵저버로 시작하고, `add-controller` 로 투표자가 됩니다. |
 | `for n in b1 b2 b3; do …; done` | 셸 반복 — `n` 에 b1 · b2 · b3 를 차례로 넣어 같은 명령을 세 번 칩니다. 브로커는 투표하지 않으므로 플래그 없이 포맷합니다. |
 | `cd ~/cluster … cd ~` | 설정 파일이 있는 폴더로 갔다가 홈으로 돌아옵니다. 그 사이 명령은 `-c c1.properties` 처럼 파일 이름만 써도 됩니다. |
 
@@ -99,9 +99,9 @@ kafka-metadata-quorum.sh --bootstrap-controller $CS describe --status | grep Vot
 
 | 조각 | 뜻 · 이렇게 치는 이유 |
 |---|---|
-| `node-up c1 c2 c3` | 도우미 — 노드마다 `kafka-server-start.sh -daemon <설정>` 으로 백그라운드로 켜고, 로그에 'Kafka Server started' 가 찍힐 때까지 기다립니다. 힙은 컨트롤러 160MB · 브로커 384MB 로 줄여 둡니다(한 서버에 여섯을 띄우려고). 로그는 `~/cluster/logs/`<노드>`/`. |
+| `node-up c1 c2 c3` | 헬퍼 — 노드마다 `kafka-server-start.sh -daemon <설정>` 으로 백그라운드로 켜고, 로그에 'Kafka Server started' 가 찍힐 때까지 기다립니다. 힙은 컨트롤러 160MB · 브로커 384MB 로 줄여 둡니다(한 서버에 여섯을 띄우려고). 로그는 `~/cluster/logs/`<노드>`/`. |
 | `--bootstrap-controller $CS` | `$CS` 는 컨트롤러 셋 주소(`localhost:9191,localhost:9192,localhost:9193`)입니다. `kafka-metadata-quorum.sh` 는 브로커가 아니라 컨트롤러에게 직접 묻습니다 — 컨트롤러 하나가 꺼져 있어도 나머지 주소로 이어집니다. |
-| `describe --status` | 쿼럼 요약 — `LeaderId`(액티브 컨트롤러) · `LeaderEpoch`(리더가 바뀔 때마다 느는 번호) · `CurrentVoters`(투표자) · `CurrentObservers`(관찰자). |
+| `describe --status` | 쿼럼 요약 — `LeaderId`(액티브 컨트롤러) · `LeaderEpoch`(리더가 바뀔 때마다 느는 번호) · `CurrentVoters`(투표자) · `CurrentObservers`(옵저버). |
 | `--command-config ~/cluster/c2.properties … add-controller` | `--command-config` 로 준 설정 파일의 노드(c2)를 투표자로 더해 달라고 액티브 컨트롤러에 요청합니다. 그 노드가 켜져 있고 메타데이터를 따라와 있어야 합니다. 한 번에 하나씩 — 그래서 반복으로 둘을 차례로. |
 | `\| grep Voters` | 긴 출력에서 `Voters` 가 든 줄만 남깁니다. |
 
@@ -118,7 +118,7 @@ CurrentVoters:          [{"id": 101, …}, {"id": 102, …}, {"id": 103, …}]  
 
 **확인** — 마지막 CurrentVoters 에 101 · 102 · 103 셋이 있으면 됩니다. 이제 컨트롤러 하나가 죽어도 과반(둘)이 남습니다.
 
-### ④ 브로커 셋 켜기 — 관찰자로
+### ④ 브로커 셋 켜기 — 옵저버로
 
 브로커 셋을 켜고 메타데이터 로그를 누가 어디까지 가져갔나 봅니다.
 
@@ -169,7 +169,7 @@ node-up c1                      # 죽인 것을 다시 — 이번엔 팔로워�
 |---|---|
 | `--bootstrap-controller $CS` | `$CS` 는 컨트롤러 셋 주소(`localhost:9191,localhost:9192,localhost:9193`)입니다. `kafka-metadata-quorum.sh` 는 브로커가 아니라 컨트롤러에게 직접 묻습니다 — 컨트롤러 하나가 꺼져 있어도 나머지 주소로 이어집니다. |
 | `grep -E 'LeaderId\|Epoch'` | `LeaderId` 나 `Epoch` 가 든 줄만 — 누가 액티브이고 몇 번째 리더인지. |
-| `node-kill c1` | 도우미 — 그 노드를 `kill -9` 로 정리할 틈 없이 죽입니다(전원이 나간 것처럼). LeaderId 가 101 이 아니면 그 번호에 맞는 노드(102 → c2 · 103 → c3)를 죽입니다. |
+| `node-kill c1` | 헬퍼 — 그 노드를 `kill -9` 로 정리할 틈 없이 죽입니다(전원이 나간 것처럼). LeaderId 가 101 이 아니면 그 번호에 맞는 노드(102 → c2 · 103 → c3)를 죽입니다. |
 | `WARN … Connection to node -1 … 9191` | `$CS` 의 첫 주소(c1)가 죽어 있어 다음 주소로 넘어간다는 알림입니다. 에러가 아닙니다. |
 | `node-up c1` | 죽인 컨트롤러를 다시 켭니다. 이미 새 액티브가 있으므로 팔로워로 돌아와 그동안의 메타데이터를 따라잡습니다. |
 
