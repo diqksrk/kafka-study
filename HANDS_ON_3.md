@@ -12,7 +12,7 @@
 
 ## 실습 0. 준비
 
-1:1 메시지로 **`kafka-study.zip`** 을 받아 **다운로드 폴더**에 저장합니다. 안에 내 서버의 키 파일(`key.pem`)과 접속 설정 파일(`ssh_config`)이 들어 있습니다. 2회차 압축과 서버가 다를 수 있으니 3회차 압축을 새로 풉니다. 명령은 누구나 같습니다.
+1:1 메시지로 **`kafka-study.zip`** 을 받아 **다운로드 폴더**에 저장합니다. 안에 내 서버의 키 파일(`key.pem`)과 접속 설정 파일(`ssh_config`)이 들어 있습니다. 서버는 1 · 2회차와 같고 주소(IP)만 바뀌어서 3회차 압축을 새로 풉니다. 명령은 누구나 같습니다.
 
 이 문서와 실습 가이드 PDF · 스크립트는 공개 저장소 <https://github.com/diqksrk/kafka-study> 에도 있습니다. 키 파일과 접속 설정 파일은 저장소에 없고 압축에만 있습니다.
 
@@ -701,7 +701,7 @@ nodes
 exit
 ```
 
-서버는 스터디(4회)가 끝나면 지워집니다. 서버가 지워지면 키 파일도 쓸모가 없으니 그때 내 PC 의 `kafka-study` 폴더와 다운로드 폴더의 `kafka-study.zip` 을 지웁니다. 키 파일(`key.pem`)은 남에게 보내지 않습니다.
+4회차에도 같은 서버와 키 파일을 씁니다. 서버는 스터디(4회)가 끝나면 지워지고 키 파일도 쓸모가 없어지니, 그때 내 PC 의 `kafka-study` 폴더와 다운로드 폴더의 `kafka-study.zip` 을 지웁니다. 키 파일(`key.pem`)은 남에게 보내지 않습니다.
 
 - Windows — `Remove-Item -Recurse -Force $HOME\kafka-study, $HOME\Downloads\kafka-study.zip`
 - Mac — `rm -rf ~/kafka-study ~/Downloads/kafka-study.zip`
